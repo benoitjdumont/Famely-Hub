@@ -16,11 +16,14 @@ data class GroceryItem(
     val id: Long,
     val name: String,
     val quantity: String,
-    val checked: Boolean
+    val checked: Boolean,
+    val store: String,
+    val price: String,
+    val sourceUrl: String
 )
 
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 2) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -53,13 +56,21 @@ class FamilyDatabase(context: Context) :
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
                 quantity TEXT NOT NULL DEFAULT '',
-                is_checked INTEGER NOT NULL DEFAULT 0
+                is_checked INTEGER NOT NULL DEFAULT 0,
+                store TEXT NOT NULL DEFAULT '',
+                price TEXT NOT NULL DEFAULT '',
+                source_url TEXT NOT NULL DEFAULT ''
             )""".trimIndent()
         )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createGroceriesTable(db)
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE groceries ADD COLUMN store TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE groceries ADD COLUMN price TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE groceries ADD COLUMN source_url TEXT NOT NULL DEFAULT ''")
+        }
     }
 
     fun getEvents(): List<FamilyEvent> {
@@ -98,7 +109,7 @@ class FamilyDatabase(context: Context) :
         val items = mutableListOf<GroceryItem>()
         readableDatabase.query(
             "groceries",
-            arrayOf("id", "name", "quantity", "is_checked"),
+            arrayOf("id", "name", "quantity", "is_checked", "store", "price", "source_url"),
             null, null, null, null,
             "is_checked ASC, name COLLATE NOCASE ASC"
         ).use { cursor ->
@@ -107,18 +118,24 @@ class FamilyDatabase(context: Context) :
                     cursor.getLong(0),
                     cursor.getString(1),
                     cursor.getString(2),
-                    cursor.getInt(3) == 1
+                    cursor.getInt(3) == 1,
+                    cursor.getString(4),
+                    cursor.getString(5),
+                    cursor.getString(6)
                 )
             }
         }
         return items
     }
 
-    fun addGrocery(name: String, quantity: String): Long {
+    fun addGrocery(name: String, quantity: String, store: String = "", price: String = "", sourceUrl: String = ""): Long {
         val values = ContentValues().apply {
             put("name", name)
             put("quantity", quantity)
             put("is_checked", 0)
+            put("store", store)
+            put("price", price)
+            put("source_url", sourceUrl)
         }
         return writableDatabase.insert("groceries", null, values)
     }
