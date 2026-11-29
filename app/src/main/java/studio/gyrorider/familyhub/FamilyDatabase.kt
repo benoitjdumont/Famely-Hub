@@ -66,7 +66,7 @@ class FamilyDatabase(context: Context) :
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createGroceriesTable(db)
-        if (oldVersion < 3) {
+        if (oldVersion == 2) {
             db.execSQL("ALTER TABLE groceries ADD COLUMN store TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE groceries ADD COLUMN price TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE groceries ADD COLUMN source_url TEXT NOT NULL DEFAULT ''")
