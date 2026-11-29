@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Family Hub</string>
+    <string name="dashboard_title">Notre semaine</string>
+    <string name="dashboard_subtitle">Toute la famille, au même endroit</string>
+</resources>
