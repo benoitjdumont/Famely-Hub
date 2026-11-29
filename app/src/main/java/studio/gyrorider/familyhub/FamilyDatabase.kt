@@ -12,8 +12,15 @@ data class FamilyEvent(
     val detail: String
 )
 
+data class GroceryItem(
+    val id: Long,
+    val name: String,
+    val quantity: String,
+    val checked: Boolean
+)
+
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 1) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -24,6 +31,7 @@ class FamilyDatabase(context: Context) :
                 detail TEXT NOT NULL
             )""".trimIndent()
         )
+        createGroceriesTable(db)
         val samples = listOf(
             Triple("08:15", "École", "Départ de la maison"),
             Triple("15:30", "Soccer · Alex", "Terrain municipal"),
@@ -39,8 +47,19 @@ class FamilyDatabase(context: Context) :
         }
     }
 
+    private fun createGroceriesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS groceries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                quantity TEXT NOT NULL DEFAULT '',
+                is_checked INTEGER NOT NULL DEFAULT 0
+            )""".trimIndent()
+        )
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Database migrations are added here as the data model evolves.
+        if (oldVersion < 2) createGroceriesTable(db)
     }
 
     fun getEvents(): List<FamilyEvent> {
@@ -74,4 +93,41 @@ class FamilyDatabase(context: Context) :
 
     fun deleteEvent(id: Long): Int =
         writableDatabase.delete("events", "id = ?", arrayOf(id.toString()))
+
+    fun getGroceries(): List<GroceryItem> {
+        val items = mutableListOf<GroceryItem>()
+        readableDatabase.query(
+            "groceries",
+            arrayOf("id", "name", "quantity", "is_checked"),
+            null, null, null, null,
+            "is_checked ASC, name COLLATE NOCASE ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                items += GroceryItem(
+                    cursor.getLong(0),
+                    cursor.getString(1),
+                    cursor.getString(2),
+                    cursor.getInt(3) == 1
+                )
+            }
+        }
+        return items
+    }
+
+    fun addGrocery(name: String, quantity: String): Long {
+        val values = ContentValues().apply {
+            put("name", name)
+            put("quantity", quantity)
+            put("is_checked", 0)
+        }
+        return writableDatabase.insert("groceries", null, values)
+    }
+
+    fun setGroceryChecked(id: Long, checked: Boolean): Int {
+        val values = ContentValues().apply { put("is_checked", if (checked) 1 else 0) }
+        return writableDatabase.update("groceries", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun deleteGrocery(id: Long): Int =
+        writableDatabase.delete("groceries", "id = ?", arrayOf(id.toString()))
 }
