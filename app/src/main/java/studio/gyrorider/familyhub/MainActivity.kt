@@ -3,8 +3,10 @@ package studio.gyrorider.familyhub
 import android.app.AlertDialog
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -20,6 +22,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var database: FamilyDatabase
     private lateinit var eventList: LinearLayout
     private lateinit var eventCount: TextView
+    private lateinit var groceryList: LinearLayout
+    private lateinit var groceryCount: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +34,7 @@ class MainActivity : AppCompatActivity() {
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         setContentView(buildDashboard())
         refreshEvents()
+        refreshGroceries()
     }
 
     override fun onDestroy() {
@@ -108,13 +113,38 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), 0, 0, 0)
         }
-        side.addView(sectionTitle("VOTRE MAISON"))
+        val groceryHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        groceryHeader.addView(sectionTitle("ÉPICERIE"), LinearLayout.LayoutParams(0, -2, 1f))
+        groceryCount = label("", 11, muted)
+        groceryHeader.addView(groceryCount)
+        side.addView(groceryHeader)
+        side.addView(space(8))
+        val groceryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val addGrocery = pill("+ Article", blue, 0xFFFFFFFF.toInt()).apply {
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { showAddGroceryDialog() }
+        }
+        groceryActions.addView(addGrocery)
+        side.addView(groceryActions)
+        side.addView(space(8))
+        groceryList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(0xFFFFFFFF.toInt(), 16)
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+        }
+        val groceryScroll = ScrollView(this).apply {
+            isFillViewport = false
+            addView(groceryList)
+        }
+        side.addView(groceryScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         side.addView(space(10))
-        side.addView(infoCard("Épicerie", "Votre liste familiale", "Bientôt disponible"))
-        side.addView(space(10))
-        side.addView(infoCard("Petites tâches", "Les missions de chacun", "Bientôt disponible"))
-        side.addView(space(10))
-        side.addView(infoCard("Repas", "Planifier la semaine", "Bientôt disponible"))
+        side.addView(infoCard("Petites tâches", "Les missions de chacun", "Prochainement"))
+        side.addView(space(8))
+        side.addView(infoCard("Repas", "Planifier la semaine", "Prochainement"))
         content.addView(side, LinearLayout.LayoutParams(0, -1, 1f))
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(space(10))
@@ -144,6 +174,86 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun refreshGroceries() {
+        if (!::groceryList.isInitialized) return
+        groceryList.removeAllViews()
+        val items = database.getGroceries()
+        val remaining = items.count { !it.checked }
+        groceryCount.text = "$remaining restant(s)"
+        if (items.isEmpty()) {
+            groceryList.addView(label("La liste est vide.\nAjoutez votre premier article.", 13, muted))
+            return
+        }
+        items.forEach { item ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val check = CheckBox(this).apply {
+                text = if (item.quantity.isBlank()) item.name else "${item.name}  ·  ${item.quantity}"
+                isChecked = item.checked
+                textSize = 13f
+                setTextColor(if (item.checked) muted else ink)
+                isFocusable = true
+                setOnCheckedChangeListener { _, checked ->
+                    database.setGroceryChecked(item.id, checked)
+                    refreshGroceries()
+                }
+            }
+            row.addView(check, LinearLayout.LayoutParams(-1, -2))
+            row.setOnLongClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Retirer cet article ?")
+                    .setMessage(item.name)
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Retirer") { _, _ ->
+                        database.deleteGrocery(item.id)
+                        refreshGroceries()
+                    }
+                    .show()
+                true
+            }
+            groceryList.addView(row)
+        }
+    }
+
+    private fun showAddGroceryDialog() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val name = EditText(this).apply {
+            hint = "Nom de l'article"
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        }
+        val quantity = EditText(this).apply {
+            hint = "Quantité (facultatif)"
+            setSingleLine(true)
+        }
+        form.addView(name)
+        form.addView(quantity)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Ajouter à l'épicerie")
+            .setView(form)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Ajouter", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val itemName = name.text.toString().trim()
+                if (itemName.isBlank()) {
+                    Toast.makeText(this, "Entre le nom de l'article.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                database.addGrocery(itemName, quantity.text.toString().trim())
+                refreshGroceries()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
     private fun showAddEventDialog() {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -152,7 +262,7 @@ class MainActivity : AppCompatActivity() {
         val time = EditText(this).apply {
             hint = "Heure (ex. 17:30)"
             setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_DATETIME or android.text.InputType.TYPE_DATETIME_VARIATION_TIME
+            inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
         }
         val title = EditText(this).apply {
             hint = "Nom de l'événement"
@@ -225,13 +335,13 @@ class MainActivity : AppCompatActivity() {
     private fun infoCard(title: String, detail: String, action: String) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(14), dp(14), dp(14))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
             background = rounded(0xFFFFFFFF.toInt(), 16)
-            addView(label(title, 15, ink, true))
-            addView(space(4))
-            addView(label(detail, 12, muted))
-            addView(space(8))
-            addView(label(action, 12, blue, true))
+            addView(label(title, 14, ink, true))
+            addView(space(3))
+            addView(label(detail, 11, muted))
+            addView(space(5))
+            addView(label(action, 11, blue, true))
         }
 
     private fun sectionTitle(value: String) = label(value, 12, muted, true)
