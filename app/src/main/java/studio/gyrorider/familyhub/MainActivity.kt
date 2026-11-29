@@ -1,6 +1,7 @@
 package studio.gyrorider.familyhub
 
 import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.InputType
@@ -35,6 +36,30 @@ class MainActivity : AppCompatActivity() {
         setContentView(buildDashboard())
         refreshEvents()
         refreshGroceries()
+        handleIncomingShare(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingShare(intent)
+    }
+
+    private fun handleIncomingShare(incoming: Intent?) {
+        if (incoming?.action != Intent.ACTION_SEND) return
+        val sharedText = incoming.getStringExtra(Intent.EXTRA_TEXT).orEmpty().trim()
+        val subject = incoming.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().trim()
+        val raw = listOf(subject, sharedText).filter { it.isNotBlank() }.distinct().joinToString("\n")
+        if (raw.isBlank()) {
+            Toast.makeText(this, "Aucun contenu reçu.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val url = Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(sharedText)?.value.orEmpty()
+        val cleaned = sharedText.replace(Regex("https?://\\S+", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("\\s+"), " ").trim().trim('-', '—', '|')
+        val suggestedName = subject.ifBlank { cleaned.ifBlank { "Article partagé depuis Flipp" } }
+        showAddGroceryDialog(suggestedName, sourceUrl = url, sharedContent = raw)
+        setIntent(Intent(this, MainActivity::class.java))
     }
 
     override fun onDestroy() {
@@ -190,7 +215,7 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             val check = CheckBox(this).apply {
-                text = if (item.quantity.isBlank()) item.name else "${item.name}  ·  ${item.quantity}"
+                text = buildString { append(item.name); if (item.quantity.isNotBlank()) append("  ·  ${item.quantity}"); if (item.store.isNotBlank()) append("  ·  ${item.store}"); if (item.price.isNotBlank()) append("  ·  ${item.price}") }
                 isChecked = item.checked
                 textSize = 13f
                 setTextColor(if (item.checked) muted else ink)
@@ -217,7 +242,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showAddGroceryDialog() {
+    private fun showAddGroceryDialog(prefillName: String = "", sourceUrl: String = "", sharedContent: String = "") {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), 0)
@@ -225,16 +250,30 @@ class MainActivity : AppCompatActivity() {
         val name = EditText(this).apply {
             hint = "Nom de l'article"
             setSingleLine(true)
+            setText(prefillName)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
         val quantity = EditText(this).apply {
             hint = "Quantité (facultatif)"
             setSingleLine(true)
         }
+        val store = EditText(this).apply {
+            hint = "Magasin (facultatif)"
+            setSingleLine(true)
+        }
+        val price = EditText(this).apply {
+            hint = "Prix (facultatif)"
+            setSingleLine(true)
+        }
         form.addView(name)
         form.addView(quantity)
+        form.addView(store)
+        form.addView(price)
+        if (sharedContent.isNotBlank()) {
+            form.addView(label("Vérifiez les informations reçues avant de les ajouter.", 12, muted))
+        }
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Ajouter à l'épicerie")
+            .setTitle(if (sharedContent.isBlank()) "Ajouter à l'épicerie" else "Importer dans l'épicerie")
             .setView(form)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Ajouter", null)
@@ -246,7 +285,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "Entre le nom de l'article.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                database.addGrocery(itemName, quantity.text.toString().trim())
+                database.addGrocery(itemName, quantity.text.toString().trim(), store.text.toString().trim(), price.text.toString().trim(), sourceUrl)
                 refreshGroceries()
                 dialog.dismiss()
             }
