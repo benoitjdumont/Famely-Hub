@@ -275,7 +275,7 @@ class MainActivity : AppCompatActivity() {
     private val dayEndHour = 21
     private val hourDp = 56
     private val axisDp = 44
-    private val cardDp = 46
+    private val cardDp = 52
     private val dayNames = listOf("LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM")
 
     // Monday of the current week, at midnight.
@@ -377,6 +377,16 @@ class MainActivity : AppCompatActivity() {
         keys.forEachIndexed { index, key ->
             val column = FrameLayout(this).apply {
                 background = rounded(0xFFFFFFFF.toInt(), 12)
+            }
+            // Faint hour lines, drawn first so the event blocks sit on top.
+            for (hour in 1 until (dayEndHour - dayStartHour)) {
+                column.addView(
+                    View(this),
+                    FrameLayout.LayoutParams(-1, dp(1)).apply {
+                        topMargin = hour * dp(hourDp)
+                    }
+                )
+                column.getChildAt(column.childCount - 1).setBackgroundColor(0xFFE3EAF1.toInt())
             }
             thisWeek.filter { keyOf(it) == key }.forEach { event ->
                 column.addView(gridCard(event, memberColors(event.member)), gridParams(event, gridHeight))
@@ -637,18 +647,19 @@ class MainActivity : AppCompatActivity() {
 
     // Each family member gets a stable colour: the same name always maps to the same pair.
     // Pairs are (strong accent, soft card tint), picked to echo the pastel calendar references.
+    // Fills are full pastels, like the colour blocks on the Skylight calendar.
     private val memberPalette = listOf(
-        0xFF456B91.toInt() to 0xFFDCE8F5.toInt(), // blue
-        0xFF4B8B70.toInt() to 0xFFDDF0E7.toInt(), // green
-        0xFFB77B3D.toInt() to 0xFFF8EBD9.toInt(), // amber
-        0xFFB55A72.toInt() to 0xFFF7E1E7.toInt(), // rose
-        0xFF7A65B0.toInt() to 0xFFEAE4F7.toInt(), // violet
-        0xFF3C8A94.toInt() to 0xFFDDF0F2.toInt()  // teal
+        0xFF2F5F8A.toInt() to 0xFFB9D7F2.toInt(), // blue
+        0xFF2E7D5B.toInt() to 0xFFBFE6CC.toInt(), // green
+        0xFF9A6A2B.toInt() to 0xFFF8DFB0.toInt(), // amber
+        0xFFA3475F.toInt() to 0xFFF2BFC9.toInt(), // rose
+        0xFF5E4A96.toInt() to 0xFFD6CCF2.toInt(), // violet
+        0xFF2A7C80.toInt() to 0xFFB5E0DE.toInt()  // teal
     )
 
     private fun memberColors(name: String): Pair<Int, Int> {
         val key = name.trim().lowercase()
-        if (key.isEmpty()) return blue to 0xFFFFFFFF.toInt()
+        if (key.isEmpty()) return ink to 0xFFDCE3EA.toInt()
         val size = memberPalette.size
         val index = ((key.hashCode() % size) + size) % size
         return memberPalette[index]
