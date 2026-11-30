@@ -34,10 +34,13 @@ data class ListItem(val id: Long, val listId: Long, val name: String, val checke
 
 data class Chore(val id: Long, val person: String, val title: String, val done: Boolean, val due: String = "")
 
+// One meal of one day. slot is "breakfast", "lunch" or "dinner".
+data class Meal(val date: String, val slot: String, val title: String)
+
 // Every synced table has a uid (stable across devices) and updated_at (milliseconds).
 // Deleted rows leave a tombstone, so a deletion is not undone by another device.
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 11) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 12) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -58,6 +61,7 @@ class FamilyDatabase(context: Context) :
         createChoresTable(db)
         createRewardsTable(db)
         createTombstonesTable(db)
+        createMealsTable(db)
         val samples = listOf(
             listOf("08:15", "École", "Départ de la maison", "Léa"),
             listOf("15:30", "Soccer", "Terrain municipal", "Alex"),
@@ -99,6 +103,20 @@ class FamilyDatabase(context: Context) :
             """CREATE TABLE IF NOT EXISTS rewards (
                 person TEXT PRIMARY KEY,
                 stars INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL DEFAULT 0
+            )""".trimIndent()
+        )
+    }
+
+    // Meals use a readable uid built from the day and the slot, so two devices planning
+    // the same meal end up on the same row instead of two rows.
+    private fun createMealsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS meals (
+                uid TEXT PRIMARY KEY,
+                meal_date TEXT NOT NULL,
+                slot TEXT NOT NULL,
+                title TEXT NOT NULL,
                 updated_at INTEGER NOT NULL DEFAULT 0
             )""".trimIndent()
         )
@@ -156,6 +174,7 @@ class FamilyDatabase(context: Context) :
         if (oldVersion < 5) createListTables(db)
         if (oldVersion < 6) createChoresTable(db)
         if (oldVersion < 9) createRewardsTable(db)
+        if (oldVersion < 12) createMealsTable(db)
         if (oldVersion in 1..6) {
             addColumnIfMissing(db, "events", "event_date", "TEXT NOT NULL DEFAULT ''")
         }
@@ -505,10 +524,56 @@ class FamilyDatabase(context: Context) :
         writableDatabase.insertWithOnConflict("rewards", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    // Meals of the days from one date to another (dates as yyyy-MM-dd, so they sort as text).
+    fun getMeals(from: String, to: String): List<Meal> {
+        val meals = mutableListOf<Meal>()
+        readableDatabase.query(
+            "meals",
+            arrayOf("meal_date", "slot", "title"),
+            "meal_date >= ? AND meal_date <= ?",
+            arrayOf(from, to),
+            null, null,
+            "meal_date ASC, slot ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                meals += Meal(cursor.getString(0), cursor.getString(1), cursor.getString(2))
+            }
+        }
+        return meals
+    }
+
+    // An empty title removes the meal, and the removal is remembered for sync.
+    fun setMeal(date: String, slot: String, title: String) {
+        val uid = "meal-$date-$slot"
+        val clean = title.trim()
+        if (clean.isEmpty()) {
+            val tombstone = ContentValues().apply {
+                put("uid", uid)
+                put("table_name", "meals")
+                put("deleted_at", now())
+            }
+            writableDatabase.insertWithOnConflict(
+                "tombstones", null, tombstone, SQLiteDatabase.CONFLICT_REPLACE
+            )
+            writableDatabase.delete("meals", "uid = ?", arrayOf(uid))
+            return
+        }
+        // A meal set again after a removal must not be hidden by the old removal.
+        writableDatabase.delete("tombstones", "uid = ? AND table_name = ?", arrayOf(uid, "meals"))
+        val values = ContentValues().apply {
+            put("uid", uid)
+            put("meal_date", date)
+            put("slot", slot)
+            put("title", clean)
+            put("updated_at", now())
+        }
+        writableDatabase.insertWithOnConflict("meals", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
     // ---- Sync: export every synced row, and merge rows from another device ----
     // The newest change wins. A deletion wins over any change made before it.
 
-    private val syncedTables = setOf("events", "groceries", "task_lists", "list_items", "chores")
+    private val syncedTables = setOf("events", "groceries", "task_lists", "list_items", "chores", "meals")
 
     private fun exportTable(table: String, columns: List<String>, numeric: Set<String>): JSONArray {
         val rows = JSONArray()
@@ -563,6 +628,14 @@ class FamilyDatabase(context: Context) :
         root.put(
             "rewards",
             exportTable("rewards", listOf("person", "stars", "updated_at"), setOf("stars", "updated_at"))
+        )
+        root.put(
+            "meals",
+            exportTable(
+                "meals",
+                listOf("uid", "meal_date", "slot", "title", "updated_at"),
+                setOf("updated_at")
+            )
         )
         root.put(
             "tombstones",
@@ -703,6 +776,14 @@ class FamilyDatabase(context: Context) :
                         )
                     }
                 }
+            }
+            root.optJSONArray("meals")?.let {
+                importRows(
+                    "meals",
+                    it,
+                    listOf("uid", "meal_date", "slot", "title", "updated_at"),
+                    setOf("updated_at")
+                )
             }
             writableDatabase.setTransactionSuccessful()
         } finally {
