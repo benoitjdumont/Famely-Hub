@@ -316,60 +316,6 @@ class MainActivity : AppCompatActivity() {
         return page
     }
 
-    private fun buildRail(): View {
-        val rail = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(16), 0, dp(16))
-            setBackgroundColor(0xFFFFFFFF.toInt())
-        }
-        railItem(rail, "S", "", selected = true) { }
-        railItem(rail, "📅", "Calendrier", selected = true) { }
-        railItem(rail, "✓", "Tâches") { startActivity(Intent(this, ChoresActivity::class.java)) }
-        railItem(rail, "★", "Récompenses") { soon() }
-        railItem(rail, "🍴", "Repas") { soon() }
-        railItem(rail, "🖼", "Photos") { soon() }
-        railItem(rail, "☰", "Listes") { startActivity(Intent(this, ListsActivity::class.java)) }
-        railItem(rail, "☾", "Veille") { soon() }
-        railItem(rail, "⚙", "Réglages") { startActivity(Intent(this, SyncActivity::class.java)) }
-        return rail
-    }
-
-    private fun railItem(
-        parent: LinearLayout,
-        icon: String,
-        label: String,
-        selected: Boolean = false,
-        action: () -> Unit
-    ) {
-        val color = if (selected) ink else muted
-        val item = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(4), dp(10), dp(4), dp(10))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { action() }
-        }
-        item.addView(TextView(this).apply {
-            text = icon
-            textSize = 20f
-            gravity = Gravity.CENTER
-            setTextColor(color)
-        })
-        item.addView(TextView(this).apply {
-            text = label
-            textSize = 10f
-            gravity = Gravity.CENTER
-            setTextColor(color)
-        })
-        parent.addView(item, LinearLayout.LayoutParams(-1, -2))
-    }
-
-    private fun soon() {
-        Toast.makeText(this, "Bientôt disponible", Toast.LENGTH_SHORT).show()
-    }
-
     // Phones and other narrow screens are under 600 dp wide.
     private val narrow: Boolean
         get() = resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f
