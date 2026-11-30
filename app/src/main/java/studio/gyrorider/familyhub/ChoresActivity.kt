@@ -253,6 +253,23 @@ class ChoresActivity : AppCompatActivity() {
         }
         form.addView(person)
         form.addView(title)
+        // The day this task belongs to. Without a date it shows on today's column.
+        var chosenDate = ""
+        form.addView(pill("Jour : aujourd'hui (touchez pour changer)", 0xFFF4F8FD.toInt(), ink).apply {
+            setOnClickListener {
+                val now = java.util.Calendar.getInstance()
+                android.app.DatePickerDialog(
+                    this@ChoresActivity,
+                    { _, year, month, day ->
+                        chosenDate = String.format(java.util.Locale.US, "%04d-%02d-%02d", year, month + 1, day)
+                        text = "Jour : $chosenDate"
+                    },
+                    now.get(java.util.Calendar.YEAR),
+                    now.get(java.util.Calendar.MONTH),
+                    now.get(java.util.Calendar.DAY_OF_MONTH)
+                ).show()
+            }
+        })
         AlertDialog.Builder(this)
             .setTitle("Nouvelle tâche")
             .setView(form)
@@ -260,7 +277,7 @@ class ChoresActivity : AppCompatActivity() {
             .setPositiveButton("Enregistrer") { _, _ ->
                 val taskName = title.text.toString().trim()
                 if (taskName.isNotEmpty()) {
-                    database.addChore(person.text.toString().trim(), taskName)
+                    database.addChore(person.text.toString().trim(), taskName, chosenDate)
                     refresh()
                 }
             }

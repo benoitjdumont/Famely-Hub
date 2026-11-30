@@ -32,12 +32,12 @@ data class TaskList(val id: Long, val name: String)
 
 data class ListItem(val id: Long, val listId: Long, val name: String, val checked: Boolean)
 
-data class Chore(val id: Long, val person: String, val title: String, val done: Boolean)
+data class Chore(val id: Long, val person: String, val title: String, val done: Boolean, val due: String = "")
 
 // Every synced table has a uid (stable across devices) and updated_at (milliseconds).
 // Deleted rows leave a tombstone, so a deletion is not undone by another device.
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 10) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 11) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -111,6 +111,7 @@ class FamilyDatabase(context: Context) :
                 person TEXT NOT NULL DEFAULT '',
                 title TEXT NOT NULL,
                 is_done INTEGER NOT NULL DEFAULT 0,
+                due_date TEXT NOT NULL DEFAULT '',
                 uid TEXT NOT NULL DEFAULT '',
                 updated_at INTEGER NOT NULL DEFAULT 0
             )""".trimIndent()
@@ -169,6 +170,7 @@ class FamilyDatabase(context: Context) :
             addColumnIfMissing(db, "groceries", "price", "TEXT NOT NULL DEFAULT ''")
             addColumnIfMissing(db, "groceries", "source_url", "TEXT NOT NULL DEFAULT ''")
         }
+        if (oldVersion < 11) addColumnIfMissing(db, "chores", "due_date", "TEXT NOT NULL DEFAULT ''")
         if (oldVersion < 10) addSyncColumns(db)
     }
 
@@ -423,7 +425,7 @@ class FamilyDatabase(context: Context) :
         val chores = mutableListOf<Chore>()
         readableDatabase.query(
             "chores",
-            arrayOf("id", "person", "title", "is_done"),
+            arrayOf("id", "person", "title", "is_done", "due_date"),
             null, null, null, null,
             "person COLLATE NOCASE ASC, is_done ASC, id ASC"
         ).use { cursor ->
@@ -432,18 +434,20 @@ class FamilyDatabase(context: Context) :
                     cursor.getLong(0),
                     cursor.getString(1),
                     cursor.getString(2),
-                    cursor.getInt(3) == 1
+                    cursor.getInt(3) == 1,
+                    cursor.getString(4) ?: ""
                 )
             }
         }
         return chores
     }
 
-    fun addChore(person: String, title: String): Long {
+    fun addChore(person: String, title: String, due: String = ""): Long {
         val values = ContentValues().apply {
             put("person", person)
             put("title", title)
             put("is_done", 0)
+            put("due_date", due)
             put("uid", newUid())
             put("updated_at", now())
         }
@@ -539,7 +543,7 @@ class FamilyDatabase(context: Context) :
             "chores",
             exportTable(
                 "chores",
-                listOf("uid", "person", "title", "is_done", "updated_at"),
+                listOf("uid", "person", "title", "is_done", "due_date", "updated_at"),
                 setOf("is_done", "updated_at")
             )
         )
@@ -663,7 +667,7 @@ class FamilyDatabase(context: Context) :
                 importRows(
                     "chores",
                     it,
-                    listOf("uid", "person", "title", "is_done", "updated_at"),
+                    listOf("uid", "person", "title", "is_done", "due_date", "updated_at"),
                     setOf("is_done", "updated_at")
                 )
             }

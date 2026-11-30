@@ -202,6 +202,9 @@ class MainActivity : AppCompatActivity() {
         eventList = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         gridBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         gridBlock.addView(buildWeekHeader())
+        // Chores of each day sit above that day's events, in the same columns.
+        dayTasks = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        gridBlock.addView(dayTasks)
         gridBlock.addView(eventList)
         // Horizontal scroll keeps the seven day columns readable on a phone.
         val gridScroll = HorizontalScrollView(this).apply {
@@ -351,6 +354,40 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var gridBlock: LinearLayout
     private lateinit var personStrip: LinearLayout
+    private lateinit var dayTasks: LinearLayout
+
+    // Chores with a date fill the columns of their day. Without a date, they show on today.
+    private fun fillDayTasks(keys: List<String>, today: String) {
+        if (!::dayTasks.isInitialized) return
+        dayTasks.removeAllViews()
+        dayTasks.addView(View(this), LinearLayout.LayoutParams(dp(axisDp), 1))
+        val chores = database.getChores()
+        keys.forEachIndexed { index, key ->
+            val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            chores.filter { (if (it.due.isBlank()) today else it.due) == key }.forEach { chore ->
+                val chip = TextView(this).apply {
+                    text = if (chore.person.isBlank()) chore.title else "${chore.person} · ${chore.title}"
+                    textSize = 11f
+                    setTextColor(if (chore.done) muted else ink)
+                    setSingleLine(true)
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(dp(6), dp(4), dp(6), dp(4))
+                    background = rounded(memberColors(chore.person).second, 8)
+                }
+                val chipParams = LinearLayout.LayoutParams(-1, -2)
+                chipParams.bottomMargin = dp(4)
+                column.addView(chip, chipParams)
+            }
+            val params = if (narrow) {
+                LinearLayout.LayoutParams(dp(92), -2)
+            } else {
+                LinearLayout.LayoutParams(0, -2, 1f)
+            }
+            if (index > 0) params.marginStart = dp(4)
+            dayTasks.addView(column, params)
+        }
+        dayTasks.addView(space(4))
+    }
 
     override fun onResume() {
         super.onResume()
@@ -414,6 +451,7 @@ class MainActivity : AppCompatActivity() {
         fun keyOf(event: FamilyEvent) = if (event.date.isBlank()) today else event.date
         val thisWeek = events.filter { keyOf(it) in keys }
         eventCount.text = "${thisWeek.size} cette semaine"
+        fillDayTasks(keys, today)
 
         val gridHeight = dp((dayEndHour - dayStartHour) * hourDp)
 
