@@ -32,7 +32,7 @@ data class ListItem(val id: Long, val listId: Long, val name: String, val checke
 data class Chore(val id: Long, val person: String, val title: String, val done: Boolean)
 
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 8) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 9) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -49,6 +49,7 @@ class FamilyDatabase(context: Context) :
         createGroceriesTable(db)
         createListTables(db)
         createChoresTable(db)
+        createRewardsTable(db)
         val samples = listOf(
             listOf("08:15", "École", "Départ de la maison", "Léa"),
             listOf("15:30", "Soccer", "Terrain municipal", "Alex"),
@@ -75,6 +76,16 @@ class FamilyDatabase(context: Context) :
                 store TEXT NOT NULL DEFAULT '',
                 price TEXT NOT NULL DEFAULT '',
                 source_url TEXT NOT NULL DEFAULT ''
+            )""".trimIndent()
+        )
+    }
+
+    // Stars are kept per person and survive the weekly reset of the chore chart.
+    private fun createRewardsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS rewards (
+                person TEXT PRIMARY KEY,
+                stars INTEGER NOT NULL DEFAULT 0
             )""".trimIndent()
         )
     }
@@ -111,6 +122,7 @@ class FamilyDatabase(context: Context) :
         if (oldVersion < 2) createGroceriesTable(db)
         if (oldVersion < 5) createListTables(db)
         if (oldVersion < 6) createChoresTable(db)
+        if (oldVersion < 9) createRewardsTable(db)
         if (oldVersion in 1..6) {
             db.execSQL("ALTER TABLE events ADD COLUMN event_date TEXT NOT NULL DEFAULT ''")
         }
@@ -321,5 +333,23 @@ class FamilyDatabase(context: Context) :
     fun resetChores(): Int {
         val values = ContentValues().apply { put("is_done", 0) }
         return writableDatabase.update("chores", values, null, null)
+    }
+
+    fun getStars(person: String): Int {
+        readableDatabase.query(
+            "rewards", arrayOf("stars"), "person = ?", arrayOf(person), null, null, null
+        ).use { cursor ->
+            return if (cursor.moveToFirst()) cursor.getInt(0) else 0
+        }
+    }
+
+    // Never goes below zero, so unticking a chore you were not credited for is harmless.
+    fun addStar(person: String, delta: Int) {
+        val updated = maxOf(0, getStars(person) + delta)
+        val values = ContentValues().apply {
+            put("person", person)
+            put("stars", updated)
+        }
+        writableDatabase.insertWithOnConflict("rewards", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 }

@@ -123,6 +123,8 @@ class ChoresActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         head.addView(label(person, 16, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(label("⭐ ${database.getStars(items.first().person)}", 12, ink, true))
+        head.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
         head.addView(label("${items.count { it.done }}/${items.size}", 12, muted, true))
         column.addView(head)
         column.addView(space(10))
@@ -151,6 +153,10 @@ class ChoresActivity : AppCompatActivity() {
             setTextColor(if (chore.done) muted else ink)
             setOnCheckedChangeListener { _, checked ->
                 database.setChoreDone(chore.id, checked)
+                database.addStar(chore.person, if (checked) 1 else -1)
+                if (checked) {
+                    Toast.makeText(this@ChoresActivity, "🎉 Bravo ! ⭐ +1", Toast.LENGTH_SHORT).show()
+                }
                 refresh()
             }
         }
