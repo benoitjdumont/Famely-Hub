@@ -34,7 +34,7 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
         setBackgroundColor(WHITE)
     }
 
-    fun go(target: Class<*>, key: String) {
+    fun go(target: Class<*>, key: String, replace: Boolean = true) {
         if (key == selected) return
         if (target == MainActivity::class.java) {
             // The calendar is the root screen, so leaving to it just closes this one.
@@ -43,7 +43,8 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
         }
         activity.startActivity(Intent(activity, target))
         // Keep the stack short: a tab from another tab replaces it.
-        if (activity !is MainActivity) activity.finish()
+        // A full-screen view (such as Veille) is opened on top, so tapping it goes back.
+        if (replace && activity !is MainActivity) activity.finish()
     }
 
     fun soon() {
@@ -67,7 +68,9 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     railItem(activity, rail, "☰", "Listes", selected = selected == "lists") {
         go(ListsActivity::class.java, "lists")
     }
-    railItem(activity, rail, "☾", "Veille", selected = false) { soon() }
+    railItem(activity, rail, "☾", "Veille", selected = false) {
+        activity.startActivity(Intent(activity, SleepActivity::class.java))
+    }
     railItem(activity, rail, "⚙", "Réglages", selected = selected == "settings") {
         go(SyncActivity::class.java, "settings")
     }

@@ -24,6 +24,9 @@
             android:name=".MealsActivity"
             android:exported="false" />
         <activity
+            android:name=".SleepActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden"
             android:exported="true"
