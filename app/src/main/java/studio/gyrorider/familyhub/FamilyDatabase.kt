@@ -473,6 +473,19 @@ class FamilyDatabase(context: Context) :
         return writableDatabase.update("chores", values, null, null)
     }
 
+    // Everyone who has stars, with their total.
+    fun getRewards(): List<Pair<String, Int>> {
+        val rows = mutableListOf<Pair<String, Int>>()
+        readableDatabase.query(
+            "rewards", arrayOf("person", "stars"), null, null, null, null, "stars DESC, person ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                rows += Pair(cursor.getString(0) ?: "", cursor.getInt(1))
+            }
+        }
+        return rows
+    }
+
     fun getStars(person: String): Int {
         readableDatabase.query(
             "rewards", arrayOf("stars"), "person = ?", arrayOf(person), null, null, null

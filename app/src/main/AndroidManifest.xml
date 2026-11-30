@@ -18,6 +18,9 @@
             android:name=".SyncActivity"
             android:exported="false" />
         <activity
+            android:name=".RewardsActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden"
             android:exported="true"

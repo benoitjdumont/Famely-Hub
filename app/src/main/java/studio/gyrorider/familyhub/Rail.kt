@@ -57,7 +57,9 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     railItem(activity, rail, "✓", "Tâches", selected = selected == "tasks") {
         go(ChoresActivity::class.java, "tasks")
     }
-    railItem(activity, rail, "★", "Récompenses", selected = false) { soon() }
+    railItem(activity, rail, "★", "Récompenses", selected = selected == "rewards") {
+        go(RewardsActivity::class.java, "rewards")
+    }
     railItem(activity, rail, "🍴", "Repas", selected = false) { soon() }
     railItem(activity, rail, "🖼", "Photos", selected = false) { soon() }
     railItem(activity, rail, "☰", "Listes", selected = selected == "lists") {
