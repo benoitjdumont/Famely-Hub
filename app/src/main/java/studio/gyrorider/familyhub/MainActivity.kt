@@ -286,7 +286,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(canvas)
         }
-        page.addView(buildRail(), LinearLayout.LayoutParams(dp(76), -1))
+        page.addView(sideRail(this, "calendar"), LinearLayout.LayoutParams(dp(76), -1))
         page.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
         return page
     }

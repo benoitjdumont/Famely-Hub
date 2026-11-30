@@ -40,7 +40,7 @@ class ListsActivity : AppCompatActivity() {
         window.navigationBarColor = canvas
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        setContentView(buildScreen())
+        setContentView(withRail(this, buildScreen(), "lists"))
         refresh()
     }
 
