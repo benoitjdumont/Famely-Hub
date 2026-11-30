@@ -414,6 +414,9 @@ class MainActivity : AppCompatActivity() {
                         val nowDone = !chore.done
                         database.setChoreDone(chore.id, nowDone)
                         database.addStar(chore.person, if (nowDone) 1 else -1)
+                        if (nowDone) {
+                            celebrateChore(this@MainActivity, chore.person.ifBlank { "toute la famille" })
+                        }
                         refreshEvents()
                     }
                 }
