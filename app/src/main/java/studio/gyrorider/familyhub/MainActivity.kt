@@ -404,12 +404,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Place a card at the height of its start time, kept inside the visible hours.
+    // Place a block at its start time, with a height matching its duration.
+    // Without an end time, an event lasts one hour.
     private fun gridParams(event: FamilyEvent, gridHeight: Int): FrameLayout.LayoutParams {
-        val minutesFromStart = parseMinutes(event.time) - dayStartHour * 60
-        val raw = minutesFromStart * dp(hourDp) / 60
-        val top = raw.coerceIn(0, gridHeight - dp(cardDp))
-        return FrameLayout.LayoutParams(-1, dp(cardDp)).apply {
+        val startMin = parseMinutes(event.time)
+        val endMin = if (event.end.isBlank()) startMin + 60 else parseMinutes(event.end)
+        val durationMin = if (endMin <= startMin) 60 else endMin - startMin
+        val minBlock = dp(28)
+        val top = ((startMin - dayStartHour * 60) * dp(hourDp) / 60).coerceIn(0, gridHeight - minBlock)
+        val height = (durationMin * dp(hourDp) / 60).coerceIn(minBlock, gridHeight - top)
+        return FrameLayout.LayoutParams(-1, height).apply {
             topMargin = top
             leftMargin = dp(3)
             rightMargin = dp(3)
@@ -437,7 +441,8 @@ class MainActivity : AppCompatActivity() {
                 true
             }
         }
-        card.addView(label(event.time, 10, accent, true))
+        val span = if (event.end.isBlank()) event.time else "${event.time} - ${event.end}"
+        card.addView(label(span, 10, accent, true))
         card.addView(label(event.title, 12, ink, true))
         return card
     }
@@ -594,7 +599,13 @@ class MainActivity : AppCompatActivity() {
             hint = "Personne (ex. Léa), couleur automatique"
             setSingleLine(true)
         }
+        val endTime = EditText(this).apply {
+            hint = "Heure de fin (ex. 18:00), vide = 1 h"
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
+        }
         form.addView(time)
+        form.addView(endTime)
         form.addView(title)
         form.addView(detail)
         form.addView(member)
@@ -631,12 +642,20 @@ class MainActivity : AppCompatActivity() {
                     return@setOnClickListener
                 }
                 val eventDate = chosenDate
+                val eventEnd = endTime.text.toString().trim()
+                if (eventEnd.isNotEmpty() &&
+                    (!eventEnd.matches(Regex("\\d{1,2}:\\d{2}")) || parseMinutes(eventEnd) <= parseMinutes(eventTime))
+                ) {
+                    Toast.makeText(this, "L'heure de fin doit être après le début.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
                 database.addEvent(
                     eventTime,
                     eventTitle,
                     detail.text.toString().trim(),
                     member.text.toString().trim(),
-                    eventDate
+                    eventDate,
+                    eventEnd
                 )
                 refreshEvents()
                 dialog.dismiss()
