@@ -18,10 +18,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
-    private val ink = 0xFF26384A.toInt()
-    private val muted = 0xFF718096.toInt()
-    private val blue = 0xFF456B91.toInt()
-    private val canvas = 0xFFF4F7FA.toInt()
+    private val ink = 0xFF1E1E1E.toInt()
+    private val muted = 0xFF7A7A7A.toInt()
+    private val blue = 0xFF2B2B2B.toInt()
+    private val canvas = 0xFFF7F7F5.toInt()
     private lateinit var database: FamilyDatabase
     private lateinit var eventList: LinearLayout
     private lateinit var eventCount: TextView
@@ -251,7 +251,7 @@ class MainActivity : AppCompatActivity() {
         groceryList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             // Warm pastel column, like the Grocery List column in the references.
-            background = rounded(0xFFFBE7DF.toInt(), 18)
+            background = rounded(0xFFFBDFC9.toInt(), 18)
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         val groceryScroll = ScrollView(this).apply {
@@ -329,10 +329,11 @@ class MainActivity : AppCompatActivity() {
                 text = dayNames[i] + "\n" + day.get(java.util.Calendar.DAY_OF_MONTH)
                 textSize = 13f
                 gravity = Gravity.CENTER
+                // Like the red date badge on the Skylight calendar.
                 setTextColor(if (isToday) 0xFFFFFFFF.toInt() else muted)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
                 setPadding(0, dp(8), 0, dp(8))
-                background = rounded(if (isToday) blue else 0xFFFFFFFF.toInt(), 14)
+                background = rounded(if (isToday) 0xFFE4574B.toInt() else 0xFFFFFFFF.toInt(), 14)
             }
             val params = if (narrow) {
                 LinearLayout.LayoutParams(dp(92), -2)
@@ -476,7 +477,7 @@ class MainActivity : AppCompatActivity() {
                         topMargin = hour * dp(hourDp)
                     }
                 )
-                column.getChildAt(column.childCount - 1).setBackgroundColor(0xFFE3EAF1.toInt())
+                column.getChildAt(column.childCount - 1).setBackgroundColor(0xFFE6E6E6.toInt())
             }
             thisWeek.filter { keyOf(it) == key }.forEach { event ->
                 column.addView(gridCard(event, memberColors(event.member)), gridParams(event, gridHeight))
@@ -701,7 +702,7 @@ class MainActivity : AppCompatActivity() {
         form.addView(member)
         // A date picker instead of typing, so the format can't be wrong.
         var chosenDate = ""
-        val dateButton = pill("Date : aujourd'hui (touchez pour changer)", 0xFFF4F8FD.toInt(), ink).apply {
+        val dateButton = pill("Date : aujourd'hui (touchez pour changer)", 0xFFF0F0EE.toInt(), ink).apply {
             setOnClickListener {
                 val now = java.util.Calendar.getInstance()
                 android.app.DatePickerDialog(
@@ -758,17 +759,17 @@ class MainActivity : AppCompatActivity() {
     // Pairs are (strong accent, soft card tint), picked to echo the pastel calendar references.
     // Fills are full pastels, like the colour blocks on the Skylight calendar.
     private val memberPalette = listOf(
-        0xFF2F5F8A.toInt() to 0xFFB9D7F2.toInt(), // blue
-        0xFF2E7D5B.toInt() to 0xFFBFE6CC.toInt(), // green
-        0xFF9A6A2B.toInt() to 0xFFF8DFB0.toInt(), // amber
-        0xFFA3475F.toInt() to 0xFFF2BFC9.toInt(), // rose
-        0xFF5E4A96.toInt() to 0xFFD6CCF2.toInt(), // violet
-        0xFF2A7C80.toInt() to 0xFFB5E0DE.toInt()  // teal
+        0xFF1F6B66.toInt() to 0xFFA9DCD6.toInt(), // teal
+        0xFF8A5A12.toInt() to 0xFFFBDFA6.toInt(), // yellow
+        0xFF5B4A96.toInt() to 0xFFD9D0F2.toInt(), // lavender
+        0xFF9B3A36.toInt() to 0xFFF6C4BF.toInt(), // coral
+        0xFF2F6B35.toInt() to 0xFFC8E8C6.toInt(), // green
+        0xFF24597F.toInt() to 0xFFBBDDF4.toInt()  // blue
     )
 
     private fun memberColors(name: String): Pair<Int, Int> {
         val key = name.trim().lowercase()
-        if (key.isEmpty()) return ink to 0xFFDCE3EA.toInt()
+        if (key.isEmpty()) return ink to 0xFFE6E6E6.toInt()
         val size = memberPalette.size
         val index = ((key.hashCode() % size) + size) % size
         return memberPalette[index]

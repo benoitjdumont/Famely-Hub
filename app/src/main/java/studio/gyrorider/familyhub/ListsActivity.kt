@@ -16,19 +16,19 @@ import androidx.appcompat.app.AppCompatActivity
 // Custom lists (Valise, À faire, Liste de voyage...) shown as pastel columns,
 // like the Skylight "Lists" screen. Each column is one list.
 class ListsActivity : AppCompatActivity() {
-    private val ink = 0xFF26384A.toInt()
-    private val muted = 0xFF718096.toInt()
-    private val blue = 0xFF456B91.toInt()
-    private val canvas = 0xFFF4F7FA.toInt()
+    private val ink = 0xFF1E1E1E.toInt()
+    private val muted = 0xFF7A7A7A.toInt()
+    private val blue = 0xFF2B2B2B.toInt()
+    private val canvas = 0xFFF7F7F5.toInt()
     private val white = 0xFFFFFFFF.toInt()
     private val tints = listOf(
-        0xFFFBE7DF.toInt(), // peach
-        0xFFDDF0E7.toInt(), // mint
-        0xFFDCE8F5.toInt(), // sky
-        0xFFF7E1E7.toInt(), // rose
-        0xFFEAE4F7.toInt(), // lavender
-        0xFFF8EBD9.toInt(), // sand
-        0xFFDDF0F2.toInt()  // teal
+        0xFFFBDFC9.toInt(), // peach
+        0xFFC8E8C6.toInt(), // mint
+        0xFFBBDDF4.toInt(), // sky
+        0xFFF6C4BF.toInt(), // rose
+        0xFFD9D0F2.toInt(), // lavender
+        0xFFFBDFA6.toInt(), // sand
+        0xFFA9DCD6.toInt()  // teal
     )
     private lateinit var database: FamilyDatabase
     private lateinit var columns: LinearLayout

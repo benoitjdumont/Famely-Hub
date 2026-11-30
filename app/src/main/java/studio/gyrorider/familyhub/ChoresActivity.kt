@@ -20,18 +20,18 @@ import androidx.appcompat.app.AppCompatActivity
 // Chore chart: one pastel column per person, tasks tick off during the week,
 // and "Nouvelle semaine" clears every tick for the next week.
 class ChoresActivity : AppCompatActivity() {
-    private val ink = 0xFF26384A.toInt()
-    private val muted = 0xFF718096.toInt()
-    private val blue = 0xFF456B91.toInt()
-    private val canvas = 0xFFF4F7FA.toInt()
+    private val ink = 0xFF1E1E1E.toInt()
+    private val muted = 0xFF7A7A7A.toInt()
+    private val blue = 0xFF2B2B2B.toInt()
+    private val canvas = 0xFFF7F7F5.toInt()
     private val white = 0xFFFFFFFF.toInt()
     private val palette = listOf(
-        0xFFDCE8F5.toInt(), // sky
-        0xFFDDF0E7.toInt(), // mint
-        0xFFF8EBD9.toInt(), // sand
-        0xFFF7E1E7.toInt(), // rose
-        0xFFEAE4F7.toInt(), // lavender
-        0xFFDDF0F2.toInt()  // teal
+        0xFFBBDDF4.toInt(), // sky
+        0xFFC8E8C6.toInt(), // mint
+        0xFFFBDFA6.toInt(), // sand
+        0xFFF6C4BF.toInt(), // rose
+        0xFFD9D0F2.toInt(), // lavender
+        0xFFA9DCD6.toInt()  // teal
     )
     private lateinit var database: FamilyDatabase
     private lateinit var columns: LinearLayout
@@ -255,7 +255,7 @@ class ChoresActivity : AppCompatActivity() {
         form.addView(title)
         // The day this task belongs to. Without a date it shows on today's column.
         var chosenDate = ""
-        form.addView(pill("Jour : aujourd'hui (touchez pour changer)", 0xFFF4F8FD.toInt(), ink).apply {
+        form.addView(pill("Jour : aujourd'hui (touchez pour changer)", 0xFFF0F0EE.toInt(), ink).apply {
             setOnClickListener {
                 val now = java.util.Calendar.getInstance()
                 android.app.DatePickerDialog(
