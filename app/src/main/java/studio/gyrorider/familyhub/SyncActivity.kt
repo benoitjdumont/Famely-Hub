@@ -119,6 +119,69 @@ class SyncActivity : AppCompatActivity() {
         root.addView(clientCard)
         root.addView(space(14))
 
+        // Calendar accounts: optional, nothing is connected until one is saved here.
+        val accountCard = card()
+        accountCard.addView(label("Comptes du calendrier (facultatif)", 16, ink, true))
+        accountCard.addView(label(
+            "Pour iCloud : ton identifiant Apple et un mot de passe propre à l'application, créé dans les réglages de ton compte Apple. Il est gardé chiffré sur cet appareil.",
+            13, muted
+        ))
+        accountCard.addView(space(10))
+        val accountStatus = label("", 13, muted)
+        fun showAccountStatus() {
+            accountStatus.text = if (CalendarAccounts.isIcloudSaved(this)) {
+                "iCloud : enregistré pour ${CalendarAccounts.icloudId(this)}. La lecture du calendrier n'est pas encore branchée."
+            } else {
+                "iCloud : non connecté."
+            }
+        }
+        val appleId = EditText(this).apply {
+            hint = "Identifiant Apple"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setText(CalendarAccounts.icloudId(this@SyncActivity))
+        }
+        val appPassword = EditText(this).apply {
+            hint = "Mot de passe de l'application"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        accountCard.addView(appleId)
+        accountCard.addView(appPassword)
+        accountCard.addView(space(12))
+        accountCard.addView(pill("Enregistrer iCloud", blue, white).apply {
+            setOnClickListener {
+                val id = appleId.text.toString().trim()
+                val password = appPassword.text.toString().trim()
+                if (id.isEmpty() || password.isEmpty()) {
+                    accountStatus.text = "Entre l'identifiant et le mot de passe de l'application."
+                } else if (CalendarAccounts.saveIcloud(this@SyncActivity, id, password)) {
+                    appPassword.setText("")
+                    showAccountStatus()
+                } else {
+                    accountStatus.text = "Impossible d'enregistrer ces informations sur cet appareil."
+                }
+            }
+        })
+        accountCard.addView(space(10))
+        accountCard.addView(pill("Retirer iCloud", white, ink).apply {
+            setOnClickListener {
+                CalendarAccounts.clearIcloud(this@SyncActivity)
+                appleId.setText("")
+                appPassword.setText("")
+                showAccountStatus()
+            }
+        })
+        accountCard.addView(space(10))
+        accountCard.addView(accountStatus)
+        accountCard.addView(space(6))
+        accountCard.addView(label("Google et Outlook : à venir, avec une connexion sécurisée.", 12, muted))
+        showAccountStatus()
+        root.addView(accountCard)
+        root.addView(space(14))
+
         status = label("", 14, muted)
         root.addView(status)
 

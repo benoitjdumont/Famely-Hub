@@ -9,7 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "studio.gyrorider.familyhub"
-        minSdk = 21
+        // 23 (Android 6) is the lowest version the encrypted storage for account passwords supports.
+        minSdk = 23
         targetSdk = 28
         // CI sets GITHUB_RUN_NUMBER, which grows on every build, so each new APK
         // is a valid upgrade over the previous one. Local builds fall back to 1.
@@ -47,4 +48,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
+    // Encrypted storage for calendar account passwords.
+    implementation("androidx.security:security-crypto:1.0.0")
 }
