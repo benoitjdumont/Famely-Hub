@@ -10,7 +10,8 @@ data class FamilyEvent(
     val time: String,
     val title: String,
     val detail: String,
-    val member: String = ""
+    val member: String = "",
+    val date: String = ""
 )
 
 data class GroceryItem(
@@ -30,7 +31,7 @@ data class ListItem(val id: Long, val listId: Long, val name: String, val checke
 data class Chore(val id: Long, val person: String, val title: String, val done: Boolean)
 
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 6) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 7) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -39,7 +40,8 @@ class FamilyDatabase(context: Context) :
                 event_time TEXT NOT NULL,
                 title TEXT NOT NULL,
                 detail TEXT NOT NULL,
-                member TEXT NOT NULL DEFAULT ''
+                member TEXT NOT NULL DEFAULT '',
+                event_date TEXT NOT NULL DEFAULT ''
             )""".trimIndent()
         )
         createGroceriesTable(db)
@@ -107,6 +109,9 @@ class FamilyDatabase(context: Context) :
         if (oldVersion < 2) createGroceriesTable(db)
         if (oldVersion < 5) createListTables(db)
         if (oldVersion < 6) createChoresTable(db)
+        if (oldVersion in 1..6) {
+            db.execSQL("ALTER TABLE events ADD COLUMN event_date TEXT NOT NULL DEFAULT ''")
+        }
         if (oldVersion in 1..3) {
             db.execSQL("ALTER TABLE events ADD COLUMN member TEXT NOT NULL DEFAULT ''")
         }
@@ -121,7 +126,7 @@ class FamilyDatabase(context: Context) :
         val events = mutableListOf<FamilyEvent>()
         readableDatabase.query(
             "events",
-            arrayOf("id", "event_time", "title", "detail", "member"),
+            arrayOf("id", "event_time", "title", "detail", "member", "event_date"),
             null, null, null, null,
             "event_time ASC"
         ).use { cursor ->
@@ -131,19 +136,21 @@ class FamilyDatabase(context: Context) :
                     cursor.getString(1),
                     cursor.getString(2),
                     cursor.getString(3),
-                    cursor.getString(4) ?: ""
+                    cursor.getString(4) ?: "",
+                    cursor.getString(5) ?: ""
                 )
             }
         }
         return events
     }
 
-    fun addEvent(time: String, title: String, detail: String, member: String = ""): Long {
+    fun addEvent(time: String, title: String, detail: String, member: String = "", date: String = ""): Long {
         val values = ContentValues().apply {
             put("event_time", time)
             put("title", title)
             put("detail", detail)
             put("member", member)
+            put("event_date", date)
         }
         return writableDatabase.insert("events", null, values)
     }

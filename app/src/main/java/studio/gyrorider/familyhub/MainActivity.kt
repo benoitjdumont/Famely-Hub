@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -160,28 +161,8 @@ class MainActivity : AppCompatActivity() {
         root.addView(header)
         root.addView(space(18))
 
-        val week = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val days = listOf("LUN\n30", "MAR\n1", "MER\n2", "JEU\n3", "VEN\n4", "SAM\n5", "DIM\n6")
-        days.forEachIndexed { index, day ->
-            val selected = index == 6
-            val cell = TextView(this).apply {
-                text = day
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setTextColor(if (selected) 0xFFFFFFFF.toInt() else muted)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setPadding(0, dp(10), 0, dp(10))
-                background = rounded(if (selected) blue else 0xFFFFFFFF.toInt(), 14)
-                isFocusable = true
-                isFocusableInTouchMode = true
-                setOnFocusChangeListener { v, hasFocus -> v.alpha = if (hasFocus) 0.78f else 1f }
-            }
-            val params = LinearLayout.LayoutParams(0, dp(60), 1f)
-            if (index > 0) params.marginStart = dp(6)
-            week.addView(cell, params)
-        }
-        root.addView(week)
-        root.addView(space(18))
+        root.addView(buildWeekHeader())
+        root.addView(space(10))
 
         val content = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val calendar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -194,7 +175,8 @@ class MainActivity : AppCompatActivity() {
         sectionHeader.addView(eventCount)
         calendar.addView(sectionHeader)
         calendar.addView(space(10))
-        eventList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        // Week grid: hour labels on the left, one column per day, events placed by time.
+        eventList = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val eventScroll = ScrollView(this).apply {
             isFillViewport = false
             addView(eventList)
@@ -250,21 +232,141 @@ class MainActivity : AppCompatActivity() {
         return root
     }
 
+    // Week grid settings: visible hours and the size of one hour.
+    private val dayStartHour = 7
+    private val dayEndHour = 21
+    private val hourDp = 56
+    private val axisDp = 44
+    private val cardDp = 46
+    private val dayNames = listOf("LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM")
+
+    // Monday of the current week, at midnight.
+    private fun weekStart(): java.util.Calendar {
+        val cal = java.util.Calendar.getInstance()
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        cal.set(java.util.Calendar.MINUTE, 0)
+        cal.set(java.util.Calendar.SECOND, 0)
+        cal.set(java.util.Calendar.MILLISECOND, 0)
+        val dow = cal.get(java.util.Calendar.DAY_OF_WEEK) // SUNDAY = 1 ... SATURDAY = 7
+        cal.add(java.util.Calendar.DAY_OF_MONTH, -((dow + 5) % 7))
+        return cal
+    }
+
+    private fun dayKey(cal: java.util.Calendar): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(cal.time)
+
+    private fun weekDays(): List<java.util.Calendar> {
+        val start = weekStart()
+        return (0 until 7).map { i ->
+            val day = start.clone() as java.util.Calendar
+            day.add(java.util.Calendar.DAY_OF_MONTH, i)
+            day
+        }
+    }
+
+    private fun buildWeekHeader(): View {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(View(this), LinearLayout.LayoutParams(dp(axisDp), 1))
+        val todayKey = dayKey(java.util.Calendar.getInstance())
+        weekDays().forEachIndexed { i, day ->
+            val isToday = dayKey(day) == todayKey
+            val cell = TextView(this).apply {
+                text = dayNames[i] + "\n" + day.get(java.util.Calendar.DAY_OF_MONTH)
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(if (isToday) 0xFFFFFFFF.toInt() else muted)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(0, dp(8), 0, dp(8))
+                background = rounded(if (isToday) blue else 0xFFFFFFFF.toInt(), 14)
+            }
+            val params = LinearLayout.LayoutParams(0, -2, 1f)
+            if (i > 0) params.marginStart = dp(4)
+            row.addView(cell, params)
+        }
+        return row
+    }
+
+    private fun parseMinutes(time: String): Int {
+        val parts = time.split(":")
+        val hours = parts.getOrNull(0)?.trim()?.toIntOrNull() ?: 0
+        val minutes = parts.getOrNull(1)?.trim()?.toIntOrNull() ?: 0
+        return hours * 60 + minutes
+    }
+
     private fun refreshEvents() {
         if (!::eventList.isInitialized) return
         eventList.removeAllViews()
         val events = database.getEvents()
-        eventCount.text = "${events.size} au total"
+        val keys = weekDays().map { dayKey(it) }
+        val today = dayKey(java.util.Calendar.getInstance())
+        // An event with no date is treated as today.
+        fun keyOf(event: FamilyEvent) = if (event.date.isBlank()) today else event.date
+        val thisWeek = events.filter { keyOf(it) in keys }
+        eventCount.text = "${thisWeek.size} cette semaine"
+
+        val gridHeight = dp((dayEndHour - dayStartHour) * hourDp)
+
+        val axis = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (hour in dayStartHour until dayEndHour) {
+            axis.addView(
+                label(String.format(java.util.Locale.US, "%02d h", hour), 11, muted),
+                LinearLayout.LayoutParams(dp(axisDp), dp(hourDp))
+            )
+        }
+        eventList.addView(axis, LinearLayout.LayoutParams(dp(axisDp), gridHeight))
+
+        keys.forEachIndexed { index, key ->
+            val column = FrameLayout(this).apply {
+                background = rounded(0xFFFFFFFF.toInt(), 12)
+            }
+            thisWeek.filter { keyOf(it) == key }.forEach { event ->
+                column.addView(gridCard(event, memberColors(event.member)), gridParams(event, gridHeight))
+            }
+            val params = LinearLayout.LayoutParams(0, gridHeight, 1f)
+            if (index > 0) params.marginStart = dp(4)
+            eventList.addView(column, params)
+        }
         if (events.isEmpty()) {
-            eventList.addView(label("Aucun événement pour le moment.\nTouchez + Ajouter pour commencer.", 14, muted))
-        } else {
-            events.forEach { event ->
-                val card = eventCard(event, memberColors(event.member))
-                val params = LinearLayout.LayoutParams(-1, -2)
-                params.bottomMargin = dp(9)
-                eventList.addView(card, params)
+            eventCount.text = "Aucun événement. Touchez + Ajouter."
+        }
+    }
+
+    // Place a card at the height of its start time, kept inside the visible hours.
+    private fun gridParams(event: FamilyEvent, gridHeight: Int): FrameLayout.LayoutParams {
+        val minutesFromStart = parseMinutes(event.time) - dayStartHour * 60
+        val raw = minutesFromStart * dp(hourDp) / 60
+        val top = raw.coerceIn(0, gridHeight - dp(cardDp))
+        return FrameLayout.LayoutParams(-1, dp(cardDp)).apply {
+            topMargin = top
+            leftMargin = dp(3)
+            rightMargin = dp(3)
+        }
+    }
+
+    private fun gridCard(event: FamilyEvent, colors: Pair<Int, Int>): View {
+        val accent = colors.first
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(colors.second, 10)
+            setPadding(dp(6), dp(3), dp(6), dp(3))
+            isFocusable = true
+            isClickable = true
+            setOnLongClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Supprimer l'événement ?")
+                    .setMessage(event.title)
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Supprimer") { _, _ ->
+                        database.deleteEvent(event.id)
+                        refreshEvents()
+                    }
+                    .show()
+                true
             }
         }
+        card.addView(label(event.time, 10, accent, true))
+        card.addView(label(event.title, 12, ink, true))
+        return card
     }
 
     private fun refreshGroceries() {
@@ -423,6 +525,11 @@ class MainActivity : AppCompatActivity() {
         form.addView(title)
         form.addView(detail)
         form.addView(member)
+        val date = EditText(this).apply {
+            hint = "Date AAAA-MM-JJ (vide = aujourd'hui)"
+            setSingleLine(true)
+        }
+        form.addView(date)
         val dialog = AlertDialog.Builder(this)
             .setTitle("Nouvel événement")
             .setView(form)
@@ -437,11 +544,17 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "Entre une heure valide et un titre.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
+                val eventDate = date.text.toString().trim()
+                if (eventDate.isNotEmpty() && !eventDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
+                    Toast.makeText(this, "Date au format AAAA-MM-JJ.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
                 database.addEvent(
                     eventTime,
                     eventTitle,
                     detail.text.toString().trim(),
-                    member.text.toString().trim()
+                    member.text.toString().trim(),
+                    eventDate
                 )
                 refreshEvents()
                 dialog.dismiss()
