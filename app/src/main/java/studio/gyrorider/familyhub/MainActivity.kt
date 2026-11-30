@@ -46,19 +46,80 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIncomingShare(incoming: Intent?) {
-        if (incoming?.action != Intent.ACTION_SEND) return
-        val sharedText = incoming.getStringExtra(Intent.EXTRA_TEXT).orEmpty().trim()
-        val subject = incoming.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().trim()
-        val raw = listOf(subject, sharedText).filter { it.isNotBlank() }.distinct().joinToString("\n")
-        if (raw.isBlank()) {
-            Toast.makeText(this, "Aucun contenu reçu.", Toast.LENGTH_SHORT).show()
-            return
+        if (incoming == null) return
+        val action = incoming.action
+        if (action != Intent.ACTION_SEND &&
+            action != Intent.ACTION_SEND_MULTIPLE &&
+            action != Intent.ACTION_VIEW
+        ) return
+
+        // Flipp and other apps may send plain text, HTML, a link, a stream URI,
+        // or text through ClipData. Read each supported channel defensively.
+        val received = mutableListOf<String>()
+        fun addReceived(value: CharSequence?) {
+            val text = value?.toString()?.trim().orEmpty()
+            if (text.isNotBlank() && text !in received) received += text
         }
-        val url = Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(sharedText)?.value.orEmpty()
-        val cleaned = sharedText.replace(Regex("https?://\\S+", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("\\s+"), " ").trim().trim('-', '—', '|')
-        val suggestedName = subject.ifBlank { cleaned.ifBlank { "Article partagé depuis Flipp" } }
-        showAddGroceryDialog(suggestedName, sourceUrl = url, sharedContent = raw)
+
+        val subject = runCatching {
+            incoming.getCharSequenceExtra(Intent.EXTRA_SUBJECT)
+        }.getOrNull()
+        val sharedText = runCatching {
+            incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)
+        }.getOrNull()
+        val htmlText = runCatching {
+            incoming.getCharSequenceExtra(Intent.EXTRA_HTML_TEXT)
+        }.getOrNull()
+
+        addReceived(subject)
+        addReceived(sharedText)
+        addReceived(htmlText)
+
+        // Some share targets provide the shared URL as the Intent data or stream.
+        addReceived(incoming.dataString)
+        runCatching {
+            incoming.extras?.get(Intent.EXTRA_STREAM)?.toString()
+        }.getOrNull()?.let { addReceived(it) }
+
+        // ClipData is used by several Android share implementations.
+        runCatching {
+            val clip = incoming.clipData
+            if (clip != null) {
+                for (index in 0 until clip.itemCount) {
+                    val item = clip.getItemAt(index)
+                    addReceived(item.text)
+                    addReceived(item.uri?.toString())
+                    runCatching { addReceived(item.coerceToText(this)) }
+                }
+            }
+        }
+
+        val raw = received.joinToString("\n")
+        val urlMatch = Regex("https?://[^\\s<>\\\"]+", RegexOption.IGNORE_CASE)
+            .find(raw)?.value
+        val sourceUrl = urlMatch?.trimEnd('.', ',', ';', ')', ']', '>')
+            ?: incoming.dataString.orEmpty().takeIf {
+                it.startsWith("http://", true) || it.startsWith("https://", true)
+            }.orEmpty()
+
+        val cleanedText = raw
+            .replace(Regex("<[^>]+>"), " ")
+            .replace(Regex("https?://[^\\s<>\\\"]+", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        val suggestedName = subject?.toString()?.trim().orEmpty()
+            .ifBlank { cleanedText.take(100) }
+            .ifBlank { "Offre partagée depuis Flipp" }
+
+        val preview = raw.ifBlank {
+            "Flipp a ouvert Family Hub, mais n'a transmis aucun texte lisible. Tu peux quand même saisir le nom de l'article."
+        }
+        showAddGroceryDialog(
+            prefillName = suggestedName,
+            sourceUrl = sourceUrl,
+            sharedContent = preview
+        )
+        // Prevent the same share from being reprocessed after an activity recreation.
         setIntent(Intent(this, MainActivity::class.java))
     }
 
