@@ -153,6 +153,12 @@ class MainActivity : AppCompatActivity() {
         }
         header.addView(listsButton)
         header.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        header.addView(pill("Synchro", 0xFFFFFFFF.toInt(), ink).apply {
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { startActivity(Intent(this@MainActivity, SyncActivity::class.java)) }
+        })
+        header.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
         val add = pill("+ Ajouter", blue, 0xFFFFFFFF.toInt()).apply {
             isFocusable = true
             isClickable = true

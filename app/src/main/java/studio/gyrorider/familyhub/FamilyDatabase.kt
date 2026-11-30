@@ -5,6 +5,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 data class FamilyEvent(
     val id: Long,
@@ -484,5 +486,210 @@ class FamilyDatabase(context: Context) :
             put("updated_at", now())
         }
         writableDatabase.insertWithOnConflict("rewards", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    // ---- Sync: export every synced row, and merge rows from another device ----
+    // The newest change wins. A deletion wins over any change made before it.
+
+    private val syncedTables = setOf("events", "groceries", "task_lists", "list_items", "chores")
+
+    private fun exportTable(table: String, columns: List<String>, numeric: Set<String>): JSONArray {
+        val rows = JSONArray()
+        readableDatabase.query(table, columns.toTypedArray(), null, null, null, null, null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val row = JSONObject()
+                columns.forEachIndexed { index, column ->
+                    if (column in numeric) row.put(column, cursor.getLong(index))
+                    else row.put(column, cursor.getString(index) ?: "")
+                }
+                rows.put(row)
+            }
+        }
+        return rows
+    }
+
+    fun exportAll(): JSONObject {
+        val root = JSONObject()
+        root.put(
+            "events",
+            exportTable(
+                "events",
+                listOf("uid", "event_time", "title", "detail", "member", "event_date", "end_time", "updated_at"),
+                setOf("updated_at")
+            )
+        )
+        root.put(
+            "groceries",
+            exportTable(
+                "groceries",
+                listOf("uid", "name", "quantity", "is_checked", "store", "price", "source_url", "updated_at"),
+                setOf("is_checked", "updated_at")
+            )
+        )
+        root.put("task_lists", exportTable("task_lists", listOf("uid", "name", "updated_at"), setOf("updated_at")))
+        root.put(
+            "list_items",
+            exportTable(
+                "list_items",
+                listOf("uid", "list_uid", "name", "is_checked", "updated_at"),
+                setOf("is_checked", "updated_at")
+            )
+        )
+        root.put(
+            "chores",
+            exportTable(
+                "chores",
+                listOf("uid", "person", "title", "is_done", "updated_at"),
+                setOf("is_done", "updated_at")
+            )
+        )
+        root.put(
+            "rewards",
+            exportTable("rewards", listOf("person", "stars", "updated_at"), setOf("stars", "updated_at"))
+        )
+        root.put(
+            "tombstones",
+            exportTable("tombstones", listOf("uid", "table_name", "deleted_at"), setOf("deleted_at"))
+        )
+        return root
+    }
+
+    private fun tombstoneAt(table: String, uid: String): Long? =
+        readableDatabase.query(
+            "tombstones", arrayOf("deleted_at"), "uid = ? AND table_name = ?", arrayOf(uid, table),
+            null, null, null
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+
+    private fun updatedAtOf(table: String, uid: String): Long? =
+        readableDatabase.query(
+            table, arrayOf("updated_at"), "uid = ?", arrayOf(uid), null, null, null
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+
+    private fun listIdOf(listUid: String): Long? =
+        readableDatabase.query(
+            "task_lists", arrayOf("id"), "uid = ?", arrayOf(listUid), null, null, null
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+
+    private fun importRows(
+        table: String,
+        rows: JSONArray,
+        columns: List<String>,
+        numeric: Set<String>,
+        fixup: (ContentValues) -> Boolean = { true }
+    ) {
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONObject(i)
+            val uid = row.optString("uid")
+            val incomingAt = row.optLong("updated_at")
+            val values = ContentValues()
+            columns.forEach { column ->
+                if (column in numeric) values.put(column, row.optLong(column))
+                else values.put(column, row.optString(column))
+            }
+            if (!fixup(values)) continue
+            val deletedAt = tombstoneAt(table, uid)
+            if (deletedAt != null && deletedAt >= incomingAt) continue
+            val localAt = updatedAtOf(table, uid)
+            if (localAt == null) {
+                writableDatabase.insert(table, null, values)
+            } else if (incomingAt > localAt) {
+                writableDatabase.update(table, values, "uid = ?", arrayOf(uid))
+            }
+        }
+    }
+
+    private fun importTombstones(rows: JSONArray) {
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONObject(i)
+            val uid = row.optString("uid")
+            val table = row.optString("table_name")
+            val deletedAt = row.optLong("deleted_at")
+            if (table !in syncedTables) continue
+            val known = tombstoneAt(table, uid)
+            if (known == null || deletedAt > known) {
+                val tombstone = ContentValues().apply {
+                    put("uid", uid)
+                    put("table_name", table)
+                    put("deleted_at", deletedAt)
+                }
+                writableDatabase.insertWithOnConflict(
+                    "tombstones", null, tombstone, SQLiteDatabase.CONFLICT_REPLACE
+                )
+            }
+            // Remove the local row, unless it changed after the deletion happened.
+            writableDatabase.delete(table, "uid = ? AND updated_at <= ?", arrayOf(uid, deletedAt.toString()))
+        }
+    }
+
+    fun importAll(root: JSONObject) {
+        writableDatabase.beginTransaction()
+        try {
+            root.optJSONArray("tombstones")?.let { importTombstones(it) }
+            root.optJSONArray("task_lists")?.let {
+                importRows("task_lists", it, listOf("uid", "name", "updated_at"), setOf("updated_at"))
+            }
+            root.optJSONArray("list_items")?.let {
+                importRows(
+                    "list_items",
+                    it,
+                    listOf("uid", "list_uid", "name", "is_checked", "updated_at"),
+                    setOf("is_checked", "updated_at")
+                ) { values ->
+                    // A list item needs its list on this device; skip it if the list is not here yet.
+                    val listId = listIdOf(values.getAsString("list_uid") ?: "")
+                    if (listId == null) false else {
+                        values.put("list_id", listId)
+                        true
+                    }
+                }
+            }
+            root.optJSONArray("events")?.let {
+                importRows(
+                    "events",
+                    it,
+                    listOf("uid", "event_time", "title", "detail", "member", "event_date", "end_time", "updated_at"),
+                    setOf("updated_at")
+                )
+            }
+            root.optJSONArray("groceries")?.let {
+                importRows(
+                    "groceries",
+                    it,
+                    listOf("uid", "name", "quantity", "is_checked", "store", "price", "source_url", "updated_at"),
+                    setOf("is_checked", "updated_at")
+                )
+            }
+            root.optJSONArray("chores")?.let {
+                importRows(
+                    "chores",
+                    it,
+                    listOf("uid", "person", "title", "is_done", "updated_at"),
+                    setOf("is_done", "updated_at")
+                )
+            }
+            root.optJSONArray("rewards")?.let { rows ->
+                for (i in 0 until rows.length()) {
+                    val row = rows.getJSONObject(i)
+                    val person = row.optString("person")
+                    val incomingAt = row.optLong("updated_at")
+                    val localAt = readableDatabase.query(
+                        "rewards", arrayOf("updated_at"), "person = ?", arrayOf(person), null, null, null
+                    ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+                    if (localAt == null || incomingAt > localAt) {
+                        val values = ContentValues().apply {
+                            put("person", person)
+                            put("stars", row.optLong("stars"))
+                            put("updated_at", incomingAt)
+                        }
+                        writableDatabase.insertWithOnConflict(
+                            "rewards", null, values, SQLiteDatabase.CONFLICT_REPLACE
+                        )
+                    }
+                }
+            }
+            writableDatabase.setTransactionSuccessful()
+        } finally {
+            writableDatabase.endTransaction()
+        }
     }
 }
