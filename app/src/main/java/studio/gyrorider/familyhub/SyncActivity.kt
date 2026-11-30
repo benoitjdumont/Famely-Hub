@@ -122,6 +122,38 @@ class SyncActivity : AppCompatActivity() {
         root.addView(clientCard)
         root.addView(space(14))
 
+        // Weather: the city the forecast is for. Kept on this device only.
+        val weatherCard = card()
+        weatherCard.addView(label("Météo sur le calendrier", 16, ink, true))
+        weatherCard.addView(label(
+            "Affiche la météo des 7 prochains jours sous chaque jour du calendrier. Entre le nom de ta ville, par exemple Montréal. Les prévisions viennent d'Open-Meteo, sans compte ni clé, et restent sur l'appareil pour s'afficher même sans réseau.",
+            13, muted
+        ))
+        weatherCard.addView(space(10))
+        val cityField = EditText(this).apply {
+            hint = "Ville"
+            setSingleLine(true)
+            setText(Weather.city(this@SyncActivity))
+        }
+        weatherCard.addView(cityField)
+        weatherCard.addView(space(10))
+        val weatherStatus = label("", 13, muted)
+        weatherCard.addView(pill("Enregistrer la ville", blue, white).apply {
+            setOnClickListener {
+                val name = cityField.text.toString().trim()
+                Weather.saveCity(this@SyncActivity, name)
+                if (name.isEmpty()) {
+                    weatherStatus.text = "Météo retirée du calendrier."
+                } else {
+                    readWeather(weatherStatus)
+                }
+            }
+        })
+        weatherCard.addView(space(8))
+        weatherCard.addView(weatherStatus)
+        root.addView(weatherCard)
+        root.addView(space(14))
+
         // Read-only calendars: optional. The family pastes each calendar's iCal link once.
         val calendarCard = card()
         calendarCard.addView(label("Calendriers en lecture seule (facultatif)", 16, ink, true))
@@ -185,6 +217,15 @@ class SyncActivity : AppCompatActivity() {
             setBackgroundColor(canvas)
             addView(root)
         }
+    }
+
+    // Reads the forecast for the saved city in the background, then reports the result.
+    private fun readWeather(weatherStatus: TextView) {
+        weatherStatus.text = "Lecture de la météo…"
+        Thread {
+            val error = Weather.refresh(this@SyncActivity)
+            runOnUiThread { weatherStatus.text = error ?: "Météo mise à jour." }
+        }.start()
     }
 
     // Reads every saved calendar link in the background, then reports what was found.

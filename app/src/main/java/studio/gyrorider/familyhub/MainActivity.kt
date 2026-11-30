@@ -356,10 +356,12 @@ class MainActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(View(this), LinearLayout.LayoutParams(dp(axisDp), 1))
         val todayKey = dayKey(java.util.Calendar.getInstance())
+        val forecast = Weather.forecast(this)
         weekDays().forEachIndexed { i, day ->
             val isToday = dayKey(day) == todayKey
+            val weatherLine = forecast[dayKey(day)]?.let { "\n${Weather.icon(it.code)} ${it.max}°/${it.min}°" } ?: ""
             val cell = TextView(this).apply {
-                text = dayNames[i] + "\n" + day.get(java.util.Calendar.DAY_OF_MONTH)
+                text = dayNames[i] + "\n" + day.get(java.util.Calendar.DAY_OF_MONTH) + weatherLine
                 textSize = 13f
                 gravity = Gravity.CENTER
                 // Like the red date badge on the Skylight calendar.
@@ -441,6 +443,16 @@ class MainActivity : AppCompatActivity() {
         refreshEvents()
         restartIdleCountdown()
         if (CalendarLinks.isStale(this)) refreshCalendarLinks()
+        if (Weather.isStale(this)) refreshWeather()
+    }
+
+    // Reads the weather in the background, then redraws the week with the new forecast.
+    private fun refreshWeather() {
+        val app = this
+        Thread {
+            Weather.refresh(app)
+            app.runOnUiThread { if (!app.isFinishing) app.refreshWeek() }
+        }.start()
     }
 
     // Events from a linked calendar are read-only here: say so instead of offering to delete.
