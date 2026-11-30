@@ -10,6 +10,7 @@ import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -161,10 +162,11 @@ class MainActivity : AppCompatActivity() {
         root.addView(header)
         root.addView(space(18))
 
-        root.addView(buildWeekHeader())
-        root.addView(space(10))
 
-        val content = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        // Wide screens: calendar and side panels side by side. Phones: stacked, scrolling.
+        val content = LinearLayout(this).apply {
+            orientation = if (narrow) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        }
         val calendar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val sectionHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -177,16 +179,24 @@ class MainActivity : AppCompatActivity() {
         calendar.addView(space(10))
         // Week grid: hour labels on the left, one column per day, events placed by time.
         eventList = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val eventScroll = ScrollView(this).apply {
-            isFillViewport = false
-            addView(eventList)
+        val gridBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        gridBlock.addView(buildWeekHeader())
+        gridBlock.addView(eventList)
+        // Horizontal scroll keeps the seven day columns readable on a phone.
+        val gridScroll = HorizontalScrollView(this).apply {
+            isFillViewport = true
+            addView(gridBlock)
         }
-        calendar.addView(eventScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        content.addView(calendar, LinearLayout.LayoutParams(0, -1, 1.7f))
+        calendar.addView(gridScroll, LinearLayout.LayoutParams(-1, -2))
+        if (narrow) {
+            content.addView(calendar, LinearLayout.LayoutParams(-1, -2))
+        } else {
+            content.addView(calendar, LinearLayout.LayoutParams(0, -2, 1.7f))
+        }
 
         val side = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), 0, 0, 0)
+            setPadding(if (narrow) 0 else dp(14), if (narrow) dp(16) else 0, 0, 0)
         }
         val groceryHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -216,7 +226,7 @@ class MainActivity : AppCompatActivity() {
             isFillViewport = false
             addView(groceryList)
         }
-        side.addView(groceryScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        side.addView(groceryScroll, LinearLayout.LayoutParams(-1, dp(300)))
         side.addView(space(10))
         side.addView(infoCard("Petites tâches", "Les missions de chacun", "Ouvrir").apply {
             isFocusable = true
@@ -225,12 +235,25 @@ class MainActivity : AppCompatActivity() {
         })
         side.addView(space(8))
         side.addView(infoCard("Repas", "Planifier la semaine", "Prochainement"))
-        content.addView(side, LinearLayout.LayoutParams(0, -1, 1f))
-        root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (narrow) {
+            content.addView(side, LinearLayout.LayoutParams(-1, -2))
+        } else {
+            content.addView(side, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        root.addView(content, LinearLayout.LayoutParams(-1, -2))
         root.addView(space(10))
         root.addView(label("Vos données restent sur cet appareil.", 12, muted))
-        return root
+        // The whole dashboard scrolls vertically, so short landscape screens still reach everything.
+        return ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(canvas)
+            addView(root)
+        }
     }
+
+    // Phones and other narrow screens are under 600 dp wide.
+    private val narrow: Boolean
+        get() = resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f
 
     // Week grid settings: visible hours and the size of one hour.
     private val dayStartHour = 7
@@ -279,7 +302,11 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, dp(8), 0, dp(8))
                 background = rounded(if (isToday) blue else 0xFFFFFFFF.toInt(), 14)
             }
-            val params = LinearLayout.LayoutParams(0, -2, 1f)
+            val params = if (narrow) {
+                LinearLayout.LayoutParams(dp(92), -2)
+            } else {
+                LinearLayout.LayoutParams(0, -2, 1f)
+            }
             if (i > 0) params.marginStart = dp(4)
             row.addView(cell, params)
         }
@@ -322,7 +349,11 @@ class MainActivity : AppCompatActivity() {
             thisWeek.filter { keyOf(it) == key }.forEach { event ->
                 column.addView(gridCard(event, memberColors(event.member)), gridParams(event, gridHeight))
             }
-            val params = LinearLayout.LayoutParams(0, gridHeight, 1f)
+            val params = if (narrow) {
+                LinearLayout.LayoutParams(dp(92), gridHeight)
+            } else {
+                LinearLayout.LayoutParams(0, gridHeight, 1f)
+            }
             if (index > 0) params.marginStart = dp(4)
             eventList.addView(column, params)
         }
