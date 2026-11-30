@@ -346,8 +346,39 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "Entre le nom de l'article.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                database.addGrocery(itemName, quantity.text.toString().trim(), store.text.toString().trim(), price.text.toString().trim(), sourceUrl)
+                val savedId = try {
+                    database.addGrocery(
+                        itemName,
+                        quantity.text.toString().trim(),
+                        store.text.toString().trim(),
+                        price.text.toString().trim(),
+                        sourceUrl
+                    )
+                } catch (error: Exception) {
+                    Toast.makeText(
+                        this,
+                        "Impossible d'enregistrer : ${error.localizedMessage ?: "erreur de base de données"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                if (savedId <= 0L) {
+                    Toast.makeText(this, "L'article n'a pas été enregistré. Réessaie.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+
+                val confirmed = runCatching {
+                    database.getGroceries().any { it.id == savedId }
+                }.getOrDefault(false)
+
+                if (!confirmed) {
+                    Toast.makeText(this, "L'enregistrement n'a pas pu être confirmé. Réessaie.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+
                 refreshGroceries()
+                Toast.makeText(this, "${itemName} ajouté à la liste d'épicerie.", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
         }
