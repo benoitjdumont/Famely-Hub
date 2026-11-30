@@ -5,6 +5,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -16,6 +18,7 @@ class RewardsActivity : AppCompatActivity() {
     private val muted = 0xFF7A7A7A.toInt()
     private val canvas = 0xFFF7F7F5.toInt()
     private val track = 0xFFECECEA.toInt()
+    private val white = 0xFFFFFFFF.toInt()
     private val goal = 20
 
     // Pastel card tint and a stronger accent for the progress bar, same pairs as the calendar.
@@ -114,7 +117,126 @@ class RewardsActivity : AppCompatActivity() {
 
         val status = if (stars >= goal) "Objectif atteint ! 🎉" else "$stars / $goal étoiles"
         card.addView(label(status, 13, ink))
+
+        // Claiming spends the goal's worth of stars and starts the celebration.
+        if (stars >= goal) {
+            card.addView(space(12))
+            card.addView(TextView(this).apply {
+                text = "🎉 Réclamer la récompense"
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(white)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                background = rounded(ink, 22)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    database.addStar(person, -goal)
+                    celebrateGoal(name)
+                    setContentView(withRail(this@RewardsActivity, buildScreen(), "rewards"))
+                }
+            })
+        }
         return card
+    }
+
+    // Big celebration: stars burst from the centre in a full circle, stars also fly out
+    // from every edge, and a congratulations card opens in the middle.
+    private fun celebrateGoal(name: String) {
+        val decor = window.decorView as ViewGroup
+        val overlay = FrameLayout(this)
+        val width = resources.displayMetrics.widthPixels
+        val height = resources.displayMetrics.heightPixels
+        val cx = width / 2f
+        val cy = height / 2f
+        val reach = Math.hypot(width.toDouble(), height.toDouble()).toFloat()
+        val symbols = listOf("⭐", "🌟", "✨", "💫")
+        val random = java.util.Random()
+
+        // A full circle of stars from the centre to beyond the edges.
+        val count = 36
+        for (i in 0 until count) {
+            val angle = Math.toRadians(i * 360.0 / count)
+            val star = TextView(this).apply {
+                text = symbols[i % symbols.size]
+                textSize = 26f + random.nextInt(12)
+            }
+            overlay.addView(star, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+            star.animate()
+                .translationX((Math.cos(angle) * reach).toFloat())
+                .translationY((Math.sin(angle) * reach).toFloat())
+                .rotation(360f)
+                .alpha(0f)
+                .setDuration(1900)
+                .start()
+        }
+
+        // Stars from every edge, flying outward.
+        repeat(30) { i ->
+            val star = TextView(this).apply {
+                text = symbols[random.nextInt(symbols.size)]
+                textSize = 22f + random.nextInt(10)
+            }
+            val side = random.nextInt(4)
+            val x = when (side) {
+                0, 1 -> random.nextInt(width).toFloat()
+                2 -> 0f
+                else -> (width - dp(30)).toFloat()
+            }
+            val y = when (side) {
+                0 -> 0f
+                1 -> (height - dp(30)).toFloat()
+                else -> random.nextInt(height).toFloat()
+            }
+            overlay.addView(star, FrameLayout.LayoutParams(-2, -2).apply {
+                leftMargin = x.toInt()
+                topMargin = y.toInt()
+            })
+            val dx = x - cx
+            val dy = y - cy
+            val len = Math.max(1f, Math.hypot(dx.toDouble(), dy.toDouble()).toFloat())
+            star.animate()
+                .translationX(dx / len * dp(260))
+                .translationY(dy / len * dp(260))
+                .alpha(0f)
+                .setStartDelay(i * 35L)
+                .setDuration(1600)
+                .start()
+        }
+
+        // The congratulations card, in the middle of the screen.
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = rounded(white, 28)
+            setPadding(dp(28), dp(24), dp(28), dp(24))
+            scaleX = 0.3f
+            scaleY = 0.3f
+            alpha = 0f
+        }
+        card.addView(label("🎉 Félicitations !", 26, ink, true))
+        card.addView(space(8))
+        card.addView(label("$name a atteint son objectif de $goal étoiles !", 16, ink))
+        card.addView(space(16))
+        card.addView(TextView(this).apply {
+            text = "Super !"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(dp(24), dp(12), dp(24), dp(12))
+            background = rounded(ink, 22)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { decor.removeView(overlay) }
+        })
+        overlay.addView(card, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply {
+            leftMargin = dp(24)
+            rightMargin = dp(24)
+        })
+        card.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(250).setDuration(450).start()
+        decor.addView(overlay, FrameLayout.LayoutParams(-1, -1))
     }
 
     private fun label(value: String, size: Int, color: Int, bold: Boolean = false) =
