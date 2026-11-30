@@ -50,4 +50,6 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     // Encrypted storage for calendar account passwords.
     implementation("androidx.security:security-crypto:1.0.0")
+    // On-device text recognition for Magic Import: no account, no network needed.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

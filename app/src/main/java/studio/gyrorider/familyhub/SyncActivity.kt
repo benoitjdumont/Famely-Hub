@@ -122,6 +122,22 @@ class SyncActivity : AppCompatActivity() {
         root.addView(clientCard)
         root.addView(space(14))
 
+        // Magic Import: events read from a photo or pasted text, entirely on this phone.
+        val magicCard = card()
+        magicCard.addView(label("Magic Import", 16, ink, true))
+        magicCard.addView(label(
+            "Ajoute des événements depuis une photo (circulaire, affiche, liste) ou depuis un texte copié d'un courriel ou d'un PDF. Le téléphone repère les dates et les heures, et tu choisis ce qui s'ajoute. Rien ne quitte l'appareil.",
+            13, muted
+        ))
+        magicCard.addView(space(10))
+        magicCard.addView(pill("Ouvrir Magic Import", blue, white).apply {
+            setOnClickListener {
+                startActivity(android.content.Intent(this@SyncActivity, MagicImportActivity::class.java))
+            }
+        })
+        root.addView(magicCard)
+        root.addView(space(14))
+
         // Weather: the city the forecast is for. Kept on this device only.
         val weatherCard = card()
         weatherCard.addView(label("Météo sur le calendrier", 16, ink, true))

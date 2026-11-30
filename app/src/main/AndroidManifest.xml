@@ -33,6 +33,9 @@
             android:name=".SlideshowActivity"
             android:exported="false" />
         <activity
+            android:name=".MagicImportActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden"
             android:exported="true"
