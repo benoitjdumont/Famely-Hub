@@ -23,7 +23,8 @@ class SlideshowActivity : AppCompatActivity() {
     private var index = 0
     private lateinit var image: ImageView
 
-    private val next = Runnable {
+    // The type is written out because the lambda refers to itself.
+    private val next: Runnable = Runnable {
         showNext()
         handler.postDelayed(next, changeEvery)
     }
