@@ -219,8 +219,9 @@ class MainActivity : AppCompatActivity() {
         side.addView(space(8))
         groceryList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(0xFFFFFFFF.toInt(), 16)
-            setPadding(dp(10), dp(8), dp(10), dp(8))
+            // Warm pastel column, like the Grocery List column in the references.
+            background = rounded(0xFFFBE7DF.toInt(), 18)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         val groceryScroll = ScrollView(this).apply {
             isFillViewport = false
@@ -266,9 +267,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
         items.forEach { item ->
+            // Each item is a white card inside the pastel column.
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                background = rounded(0xFFFFFFFF.toInt(), 12)
+                setPadding(dp(6), dp(2), dp(6), dp(2))
             }
             val check = CheckBox(this).apply {
                 text = buildString { append(item.name); if (item.quantity.isNotBlank()) append("  ·  ${item.quantity}"); if (item.store.isNotBlank()) append("  ·  ${item.store}"); if (item.price.isNotBlank()) append("  ·  ${item.price}") }
@@ -294,7 +298,9 @@ class MainActivity : AppCompatActivity() {
                     .show()
                 true
             }
-            groceryList.addView(row)
+            val params = LinearLayout.LayoutParams(-1, -2)
+            params.bottomMargin = dp(6)
+            groceryList.addView(row, params)
         }
     }
 
