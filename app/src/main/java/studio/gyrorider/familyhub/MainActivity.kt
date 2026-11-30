@@ -246,13 +246,8 @@ class MainActivity : AppCompatActivity() {
         if (events.isEmpty()) {
             eventList.addView(label("Aucun événement pour le moment.\nTouchez + Ajouter pour commencer.", 14, muted))
         } else {
-            events.forEachIndexed { index, event ->
-                val accent = when (index % 3) {
-                    0 -> blue
-                    1 -> 0xFF4B8B70.toInt()
-                    else -> 0xFFB77B3D.toInt()
-                }
-                val card = eventCard(event, accent)
+            events.forEach { event ->
+                val card = eventCard(event, memberColors(event.member))
                 val params = LinearLayout.LayoutParams(-1, -2)
                 params.bottomMargin = dp(9)
                 eventList.addView(card, params)
@@ -403,9 +398,14 @@ class MainActivity : AppCompatActivity() {
             hint = "Lieu ou détails (facultatif)"
             setSingleLine(true)
         }
+        val member = EditText(this).apply {
+            hint = "Personne (ex. Léa), couleur automatique"
+            setSingleLine(true)
+        }
         form.addView(time)
         form.addView(title)
         form.addView(detail)
+        form.addView(member)
         val dialog = AlertDialog.Builder(this)
             .setTitle("Nouvel événement")
             .setView(form)
@@ -420,7 +420,12 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "Entre une heure valide et un titre.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                database.addEvent(eventTime, eventTitle, detail.text.toString().trim())
+                database.addEvent(
+                    eventTime,
+                    eventTitle,
+                    detail.text.toString().trim(),
+                    member.text.toString().trim()
+                )
                 refreshEvents()
                 dialog.dismiss()
             }
@@ -428,12 +433,32 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun eventCard(event: FamilyEvent, accent: Int): View {
+    // Each family member gets a stable colour: the same name always maps to the same pair.
+    // Pairs are (strong accent, soft card tint), picked to echo the pastel calendar references.
+    private val memberPalette = listOf(
+        0xFF456B91.toInt() to 0xFFDCE8F5.toInt(), // blue
+        0xFF4B8B70.toInt() to 0xFFDDF0E7.toInt(), // green
+        0xFFB77B3D.toInt() to 0xFFF8EBD9.toInt(), // amber
+        0xFFB55A72.toInt() to 0xFFF7E1E7.toInt(), // rose
+        0xFF7A65B0.toInt() to 0xFFEAE4F7.toInt(), // violet
+        0xFF3C8A94.toInt() to 0xFFDDF0F2.toInt()  // teal
+    )
+
+    private fun memberColors(name: String): Pair<Int, Int> {
+        val key = name.trim().lowercase()
+        if (key.isEmpty()) return blue to 0xFFFFFFFF.toInt()
+        val size = memberPalette.size
+        val index = ((key.hashCode() % size) + size) % size
+        return memberPalette[index]
+    }
+
+    private fun eventCard(event: FamilyEvent, colors: Pair<Int, Int>): View {
+        val accent = colors.first
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = rounded(0xFFFFFFFF.toInt(), 16)
+            background = rounded(colors.second, 16)
             isFocusable = true
             isClickable = true
             setOnFocusChangeListener { v, focus -> v.elevation = dp(if (focus) 5 else 1).toFloat() }
@@ -456,7 +481,8 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), 0, 0, 0)
         }
-        details.addView(label(event.time, 11, accent, true))
+        val who = if (event.member.isBlank()) "" else "  ·  ${event.member}"
+        details.addView(label(event.time + who, 11, accent, true))
         details.addView(label(event.title, 16, ink, true))
         if (event.detail.isNotBlank()) details.addView(label(event.detail, 12, muted))
         row.addView(details)

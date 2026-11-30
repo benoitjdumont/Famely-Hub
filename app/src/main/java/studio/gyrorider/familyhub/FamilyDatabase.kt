@@ -9,7 +9,8 @@ data class FamilyEvent(
     val id: Long,
     val time: String,
     val title: String,
-    val detail: String
+    val detail: String,
+    val member: String = ""
 )
 
 data class GroceryItem(
@@ -23,7 +24,7 @@ data class GroceryItem(
 )
 
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 3) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 4) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -31,20 +32,22 @@ class FamilyDatabase(context: Context) :
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 event_time TEXT NOT NULL,
                 title TEXT NOT NULL,
-                detail TEXT NOT NULL
+                detail TEXT NOT NULL,
+                member TEXT NOT NULL DEFAULT ''
             )""".trimIndent()
         )
         createGroceriesTable(db)
         val samples = listOf(
-            Triple("08:15", "École", "Départ de la maison"),
-            Triple("15:30", "Soccer · Alex", "Terrain municipal"),
-            Triple("18:00", "Souper en famille", "Préparation ensemble")
+            listOf("08:15", "École", "Départ de la maison", "Léa"),
+            listOf("15:30", "Soccer", "Terrain municipal", "Alex"),
+            listOf("18:00", "Souper en famille", "Préparation ensemble", "")
         )
         samples.forEach { sample ->
             val values = ContentValues().apply {
-                put("event_time", sample.first)
-                put("title", sample.second)
-                put("detail", sample.third)
+                put("event_time", sample[0])
+                put("title", sample[1])
+                put("detail", sample[2])
+                put("member", sample[3])
             }
             db.insert("events", null, values)
         }
@@ -66,6 +69,9 @@ class FamilyDatabase(context: Context) :
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createGroceriesTable(db)
+        if (oldVersion in 1..3) {
+            db.execSQL("ALTER TABLE events ADD COLUMN member TEXT NOT NULL DEFAULT ''")
+        }
         if (oldVersion == 2) {
             db.execSQL("ALTER TABLE groceries ADD COLUMN store TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE groceries ADD COLUMN price TEXT NOT NULL DEFAULT ''")
@@ -77,7 +83,7 @@ class FamilyDatabase(context: Context) :
         val events = mutableListOf<FamilyEvent>()
         readableDatabase.query(
             "events",
-            arrayOf("id", "event_time", "title", "detail"),
+            arrayOf("id", "event_time", "title", "detail", "member"),
             null, null, null, null,
             "event_time ASC"
         ).use { cursor ->
@@ -86,18 +92,20 @@ class FamilyDatabase(context: Context) :
                     cursor.getLong(0),
                     cursor.getString(1),
                     cursor.getString(2),
-                    cursor.getString(3)
+                    cursor.getString(3),
+                    cursor.getString(4) ?: ""
                 )
             }
         }
         return events
     }
 
-    fun addEvent(time: String, title: String, detail: String): Long {
+    fun addEvent(time: String, title: String, detail: String, member: String = ""): Long {
         val values = ContentValues().apply {
             put("event_time", time)
             put("title", title)
             put("detail", detail)
+            put("member", member)
         }
         return writableDatabase.insert("events", null, values)
     }
