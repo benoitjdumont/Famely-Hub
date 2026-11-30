@@ -175,11 +175,26 @@ class MainActivity : AppCompatActivity() {
         sectionHeader.addView(sectionTitle("ÉVÉNEMENTS"), LinearLayout.LayoutParams(0, -2, 1f))
         eventCount = label("", 12, muted)
         sectionHeader.addView(eventCount)
+        sectionHeader.addView(pill("◀", 0xFFFFFFFF.toInt(), ink).apply {
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { shiftWeek(-1) }
+        })
+        sectionHeader.addView(pill("Auj.", 0xFFFFFFFF.toInt(), ink).apply {
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { weekOffset = 0; refreshWeek() }
+        })
+        sectionHeader.addView(pill("▶", 0xFFFFFFFF.toInt(), ink).apply {
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { shiftWeek(1) }
+        })
         calendar.addView(sectionHeader)
         calendar.addView(space(10))
         // Week grid: hour labels on the left, one column per day, events placed by time.
         eventList = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val gridBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        gridBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         gridBlock.addView(buildWeekHeader())
         gridBlock.addView(eventList)
         // Horizontal scroll keeps the seven day columns readable on a phone.
@@ -271,7 +286,7 @@ class MainActivity : AppCompatActivity() {
         cal.set(java.util.Calendar.SECOND, 0)
         cal.set(java.util.Calendar.MILLISECOND, 0)
         val dow = cal.get(java.util.Calendar.DAY_OF_WEEK) // SUNDAY = 1 ... SATURDAY = 7
-        cal.add(java.util.Calendar.DAY_OF_MONTH, -((dow + 5) % 7))
+        cal.add(java.util.Calendar.DAY_OF_MONTH, -((dow + 5) % 7) + weekOffset * 7)
         return cal
     }
 
@@ -318,6 +333,23 @@ class MainActivity : AppCompatActivity() {
         val hours = parts.getOrNull(0)?.trim()?.toIntOrNull() ?: 0
         val minutes = parts.getOrNull(1)?.trim()?.toIntOrNull() ?: 0
         return hours * 60 + minutes
+    }
+
+    private lateinit var gridBlock: LinearLayout
+    // 0 = this week, -1 = last week, +1 = next week...
+    private var weekOffset = 0
+
+    private fun shiftWeek(delta: Int) {
+        weekOffset += delta
+        refreshWeek()
+    }
+
+    // Rebuild the day headers for the chosen week, then fill the grid.
+    private fun refreshWeek() {
+        if (!::gridBlock.isInitialized) return
+        gridBlock.removeViewAt(0)
+        gridBlock.addView(buildWeekHeader(), 0)
+        refreshEvents()
     }
 
     private fun refreshEvents() {
@@ -556,11 +588,24 @@ class MainActivity : AppCompatActivity() {
         form.addView(title)
         form.addView(detail)
         form.addView(member)
-        val date = EditText(this).apply {
-            hint = "Date AAAA-MM-JJ (vide = aujourd'hui)"
-            setSingleLine(true)
+        // A date picker instead of typing, so the format can't be wrong.
+        var chosenDate = ""
+        val dateButton = pill("Date : aujourd'hui (touchez pour changer)", 0xFFF4F8FD.toInt(), ink).apply {
+            setOnClickListener {
+                val now = java.util.Calendar.getInstance()
+                android.app.DatePickerDialog(
+                    this@MainActivity,
+                    { _, year, month, day ->
+                        chosenDate = String.format(java.util.Locale.US, "%04d-%02d-%02d", year, month + 1, day)
+                        text = "Date : $chosenDate"
+                    },
+                    now.get(java.util.Calendar.YEAR),
+                    now.get(java.util.Calendar.MONTH),
+                    now.get(java.util.Calendar.DAY_OF_MONTH)
+                ).show()
+            }
         }
-        form.addView(date)
+        form.addView(dateButton)
         val dialog = AlertDialog.Builder(this)
             .setTitle("Nouvel événement")
             .setView(form)
@@ -575,11 +620,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "Entre une heure valide et un titre.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                val eventDate = date.text.toString().trim()
-                if (eventDate.isNotEmpty() && !eventDate.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
-                    Toast.makeText(this, "Date au format AAAA-MM-JJ.", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
+                val eventDate = chosenDate
                 database.addEvent(
                     eventTime,
                     eventTitle,

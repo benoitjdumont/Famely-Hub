@@ -53,7 +53,9 @@ class ChoresActivity : AppCompatActivity() {
             setBackgroundColor(canvas)
         }
 
-        val header = LinearLayout(this).apply {
+        // Title on its own line, buttons in a row that scrolls sideways on narrow screens.
+        val header = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
@@ -62,22 +64,23 @@ class ChoresActivity : AppCompatActivity() {
         heading.addView(label("Tableau des tâches", 26, ink, true))
         progress = label("", 13, muted)
         heading.addView(progress)
-        header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(pill("Retour", white, ink).apply {
+        header.addView(heading)
+        actions.addView(pill("Retour", white, ink).apply {
             setOnClickListener { finish() }
         })
-        header.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        header.addView(pill("Nouvelle semaine", white, ink).apply {
+        actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        actions.addView(pill("Nouvelle semaine", white, ink).apply {
             setOnClickListener {
                 database.resetChores()
                 Toast.makeText(this@ChoresActivity, "Tout est à refaire.", Toast.LENGTH_SHORT).show()
                 refresh()
             }
         })
-        header.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        header.addView(pill("+ Tâche", blue, white).apply {
+        actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        actions.addView(pill("+ Tâche", blue, white).apply {
             setOnClickListener { showAddChoreDialog() }
         })
+        header.addView(HorizontalScrollView(this).apply { addView(actions) })
         root.addView(header)
         root.addView(space(16))
 

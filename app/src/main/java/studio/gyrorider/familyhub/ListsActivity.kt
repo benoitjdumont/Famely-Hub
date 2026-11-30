@@ -51,21 +51,24 @@ class ListsActivity : AppCompatActivity() {
             setBackgroundColor(canvas)
         }
 
-        val header = LinearLayout(this).apply {
+        // Title on its own line, buttons in a row that scrolls sideways on narrow screens.
+        val header = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         heading.addView(label("LISTES", 12, blue, true))
         heading.addView(label("Listes de la famille", 26, ink, true))
-        header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(pill("Retour", white, ink).apply {
+        header.addView(heading)
+        actions.addView(pill("Retour", white, ink).apply {
             setOnClickListener { finish() }
         })
-        header.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        header.addView(pill("+ Liste", blue, white).apply {
+        actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        actions.addView(pill("+ Liste", blue, white).apply {
             setOnClickListener { showAddListDialog() }
         })
+        header.addView(HorizontalScrollView(this).apply { addView(actions) })
         root.addView(header)
         root.addView(space(16))
 
