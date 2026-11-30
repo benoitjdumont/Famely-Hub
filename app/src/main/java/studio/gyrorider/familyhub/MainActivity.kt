@@ -208,6 +208,14 @@ class MainActivity : AppCompatActivity() {
             isFillViewport = true
             addView(gridBlock)
         }
+        // One chip per person, above the grid: chores done out of total, and stars.
+        personStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val personScroll = HorizontalScrollView(this).apply {
+            isFillViewport = false
+            addView(personStrip)
+        }
+        calendar.addView(personScroll, LinearLayout.LayoutParams(-1, -2))
+        calendar.addView(space(10))
         calendar.addView(gridScroll, LinearLayout.LayoutParams(-1, -2))
         if (narrow) {
             content.addView(calendar, LinearLayout.LayoutParams(-1, -2))
@@ -342,6 +350,43 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var gridBlock: LinearLayout
+    private lateinit var personStrip: LinearLayout
+
+    override fun onResume() {
+        super.onResume()
+        // Coming back from the chores or lists screens: show their latest state.
+        refreshEvents()
+    }
+
+    private fun refreshPeople() {
+        if (!::personStrip.isInitialized) return
+        personStrip.removeAllViews()
+        val byPerson = database.getChores().groupBy { it.person.ifBlank { "Famille" } }
+        if (byPerson.isEmpty()) {
+            personStrip.addView(label("Aucune tâche pour le moment.", 12, muted))
+            return
+        }
+        byPerson.forEach { (name, items) ->
+            val key = items.first().person
+            val done = items.count { it.done }
+            val chip = TextView(this).apply {
+                text = "$name   $done/${items.size}   ⭐ ${database.getStars(key)}"
+                textSize = 14f
+                setTextColor(ink)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                background = rounded(memberColors(key).second, 22)
+                isFocusable = true
+                isClickable = true
+                setOnClickListener {
+                    startActivity(Intent(this@MainActivity, ChoresActivity::class.java))
+                }
+            }
+            val params = LinearLayout.LayoutParams(-2, -2)
+            params.marginEnd = dp(8)
+            personStrip.addView(chip, params)
+        }
+    }
     // 0 = this week, -1 = last week, +1 = next week...
     private var weekOffset = 0
 
@@ -359,6 +404,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshEvents() {
+        refreshPeople()
         if (!::eventList.isInitialized) return
         eventList.removeAllViews()
         val events = database.getEvents()
