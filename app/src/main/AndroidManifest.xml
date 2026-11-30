@@ -27,6 +27,12 @@
             android:name=".SleepActivity"
             android:exported="false" />
         <activity
+            android:name=".PhotosActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SlideshowActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden"
             android:exported="true"

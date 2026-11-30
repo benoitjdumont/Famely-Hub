@@ -40,7 +40,7 @@ data class Meal(val date: String, val slot: String, val title: String)
 // Every synced table has a uid (stable across devices) and updated_at (milliseconds).
 // Deleted rows leave a tombstone, so a deletion is not undone by another device.
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 12) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 13) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -62,6 +62,7 @@ class FamilyDatabase(context: Context) :
         createRewardsTable(db)
         createTombstonesTable(db)
         createMealsTable(db)
+        createPhotosTable(db)
         val samples = listOf(
             listOf("08:15", "École", "Départ de la maison", "Léa"),
             listOf("15:30", "Soccer", "Terrain municipal", "Alex"),
@@ -122,6 +123,16 @@ class FamilyDatabase(context: Context) :
         )
     }
 
+    // Photos for the slideshow. Kept on this device only: a photo address only works here.
+    private fun createPhotosTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS photos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                uri TEXT NOT NULL UNIQUE
+            )""".trimIndent()
+        )
+    }
+
     private fun createChoresTable(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE IF NOT EXISTS chores (
@@ -175,6 +186,7 @@ class FamilyDatabase(context: Context) :
         if (oldVersion < 6) createChoresTable(db)
         if (oldVersion < 9) createRewardsTable(db)
         if (oldVersion < 12) createMealsTable(db)
+        if (oldVersion < 13) createPhotosTable(db)
         if (oldVersion in 1..6) {
             addColumnIfMissing(db, "events", "event_date", "TEXT NOT NULL DEFAULT ''")
         }
@@ -568,6 +580,32 @@ class FamilyDatabase(context: Context) :
             put("updated_at", now())
         }
         writableDatabase.insertWithOnConflict("meals", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    // Photo addresses (content URIs) for the slideshow, in the order they were added.
+    fun getPhotoUris(): List<String> {
+        val uris = mutableListOf<String>()
+        readableDatabase.query("photos", arrayOf("uri"), null, null, null, null, "id ASC").use { cursor ->
+            while (cursor.moveToNext()) uris += cursor.getString(0)
+        }
+        return uris
+    }
+
+    fun addPhotos(uris: List<String>) {
+        writableDatabase.beginTransaction()
+        try {
+            uris.forEach { uri ->
+                val values = ContentValues().apply { put("uri", uri) }
+                writableDatabase.insertWithOnConflict("photos", null, values, SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            writableDatabase.setTransactionSuccessful()
+        } finally {
+            writableDatabase.endTransaction()
+        }
+    }
+
+    fun removePhoto(uri: String) {
+        writableDatabase.delete("photos", "uri = ?", arrayOf(uri))
     }
 
     // ---- Sync: export every synced row, and merge rows from another device ----

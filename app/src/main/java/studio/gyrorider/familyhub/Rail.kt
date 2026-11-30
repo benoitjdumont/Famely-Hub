@@ -5,7 +5,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 // The left tab bar, shared by every screen so it stays in the same place.
@@ -47,10 +46,6 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
         if (replace && activity !is MainActivity) activity.finish()
     }
 
-    fun soon() {
-        Toast.makeText(activity, "Bientôt disponible", Toast.LENGTH_SHORT).show()
-    }
-
     railItem(activity, rail, "S", "", selected = false) { }
     railItem(activity, rail, "📅", "Calendrier", selected = selected == "calendar") {
         go(MainActivity::class.java, "calendar")
@@ -64,7 +59,9 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     railItem(activity, rail, "🍴", "Repas", selected = selected == "meals") {
         go(MealsActivity::class.java, "meals")
     }
-    railItem(activity, rail, "🖼", "Photos", selected = false) { soon() }
+    railItem(activity, rail, "🖼", "Photos", selected = selected == "photos") {
+        go(PhotosActivity::class.java, "photos")
+    }
     railItem(activity, rail, "☰", "Listes", selected = selected == "lists") {
         go(ListsActivity::class.java, "lists")
     }

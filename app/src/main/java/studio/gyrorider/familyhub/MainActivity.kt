@@ -4,6 +4,8 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -27,6 +29,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var eventCount: TextView
     private lateinit var groceryList: LinearLayout
     private lateinit var groceryCount: TextView
+
+    // After a few minutes without a touch, the photo slideshow takes over the calendar.
+    private companion object {
+        const val IDLE_MILLIS = 5 * 60 * 1000L
+    }
+    private val idleHandler = Handler(Looper.getMainLooper())
+    private val screensaver = Runnable {
+        if (::database.isInitialized && database.getPhotoUris().isNotEmpty()) {
+            startActivity(Intent(this, SlideshowActivity::class.java))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,8 +139,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        idleHandler.removeCallbacks(screensaver)
         database.close()
         super.onDestroy()
+    }
+
+    // Any touch on the calendar restarts the idle countdown.
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        restartIdleCountdown()
+    }
+
+    private fun restartIdleCountdown() {
+        idleHandler.removeCallbacks(screensaver)
+        idleHandler.postDelayed(screensaver, IDLE_MILLIS)
     }
 
     private fun buildDashboard(): View {
@@ -456,6 +481,12 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         // Coming back from the chores or lists screens: show their latest state.
         refreshEvents()
+        restartIdleCountdown()
+    }
+
+    override fun onPause() {
+        idleHandler.removeCallbacks(screensaver)
+        super.onPause()
     }
 
     private fun refreshPeople() {
