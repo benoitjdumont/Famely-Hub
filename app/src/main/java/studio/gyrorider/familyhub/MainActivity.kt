@@ -440,6 +440,26 @@ class MainActivity : AppCompatActivity() {
         // Coming back from the chores or lists screens: show their latest state.
         refreshEvents()
         restartIdleCountdown()
+        if (CalendarLinks.isStale(this)) refreshCalendarLinks()
+    }
+
+    // Events from a linked calendar are read-only here: say so instead of offering to delete.
+    private fun externalHint(): Boolean {
+        Toast.makeText(
+            this,
+            "Événement d'un calendrier lié : à modifier dans son application.",
+            Toast.LENGTH_LONG
+        ).show()
+        return true
+    }
+
+    // Reads the read-only calendar links in the background, then shows the new events.
+    private fun refreshCalendarLinks() {
+        val app = this
+        Thread {
+            CalendarLinks.refreshAll(app)
+            app.runOnUiThread { if (!app.isFinishing) app.refreshEvents() }
+        }.start()
     }
 
     override fun onPause() {
@@ -535,7 +555,7 @@ class MainActivity : AppCompatActivity() {
         refreshPeople()
         if (!::eventList.isInitialized) return
         eventList.removeAllViews()
-        val events = database.getEvents()
+        val events = database.getEvents() + database.getExternalEvents()
         val keys = weekDays().map { dayKey(it) }
         val today = dayKey(java.util.Calendar.getInstance())
         // An event with no date is treated as today.
@@ -610,6 +630,7 @@ class MainActivity : AppCompatActivity() {
             isFocusable = true
             isClickable = true
             setOnLongClickListener {
+                if (event.id < 0) return@setOnLongClickListener externalHint()
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Supprimer l'événement ?")
                     .setMessage(event.title)
@@ -876,6 +897,7 @@ class MainActivity : AppCompatActivity() {
             isClickable = true
             setOnFocusChangeListener { v, focus -> v.elevation = dp(if (focus) 5 else 1).toFloat() }
             setOnLongClickListener {
+                if (event.id < 0) return@setOnLongClickListener externalHint()
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Supprimer l'événement ?")
                     .setMessage(event.title)

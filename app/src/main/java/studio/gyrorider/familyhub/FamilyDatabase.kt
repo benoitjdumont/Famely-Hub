@@ -40,7 +40,7 @@ data class Meal(val date: String, val slot: String, val title: String)
 // Every synced table has a uid (stable across devices) and updated_at (milliseconds).
 // Deleted rows leave a tombstone, so a deletion is not undone by another device.
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 13) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 14) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -63,6 +63,7 @@ class FamilyDatabase(context: Context) :
         createTombstonesTable(db)
         createMealsTable(db)
         createPhotosTable(db)
+        createExternalTable(db)
         val samples = listOf(
             listOf("08:15", "École", "Départ de la maison", "Léa"),
             listOf("15:30", "Soccer", "Terrain municipal", "Alex"),
@@ -133,6 +134,21 @@ class FamilyDatabase(context: Context) :
         )
     }
 
+    // Events read from a read-only calendar link. They stay on this device and are replaced
+    // every time the link is read, so they are not synced.
+    private fun createExternalTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS external_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source TEXT NOT NULL,
+                title TEXT NOT NULL,
+                event_date TEXT NOT NULL,
+                start_time TEXT NOT NULL,
+                end_time TEXT NOT NULL DEFAULT ''
+            )""".trimIndent()
+        )
+    }
+
     private fun createChoresTable(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE IF NOT EXISTS chores (
@@ -187,6 +203,7 @@ class FamilyDatabase(context: Context) :
         if (oldVersion < 9) createRewardsTable(db)
         if (oldVersion < 12) createMealsTable(db)
         if (oldVersion < 13) createPhotosTable(db)
+        if (oldVersion < 14) createExternalTable(db)
         if (oldVersion in 1..6) {
             addColumnIfMissing(db, "events", "event_date", "TEXT NOT NULL DEFAULT ''")
         }
@@ -606,6 +623,55 @@ class FamilyDatabase(context: Context) :
 
     fun removePhoto(uri: String) {
         writableDatabase.delete("photos", "uri = ?", arrayOf(uri))
+    }
+
+    // Replaces the events of one calendar link with the newly read ones.
+    fun replaceExternalEvents(source: String, events: List<IcsEvent>) {
+        writableDatabase.beginTransaction()
+        try {
+            writableDatabase.delete("external_events", "source = ?", arrayOf(source))
+            events.forEach { event ->
+                val values = ContentValues().apply {
+                    put("source", source)
+                    put("title", event.title)
+                    put("event_date", event.date)
+                    put("start_time", event.time)
+                    put("end_time", event.end)
+                }
+                writableDatabase.insert("external_events", null, values)
+            }
+            writableDatabase.setTransactionSuccessful()
+        } finally {
+            writableDatabase.endTransaction()
+        }
+    }
+
+    fun clearExternalEvents(source: String) {
+        writableDatabase.delete("external_events", "source = ?", arrayOf(source))
+    }
+
+    // Read-only events, marked with id -1 so the calendar will not delete them.
+    fun getExternalEvents(): List<FamilyEvent> {
+        val events = mutableListOf<FamilyEvent>()
+        readableDatabase.query(
+            "external_events",
+            arrayOf("source", "title", "event_date", "start_time", "end_time"),
+            null, null, null, null,
+            "event_date ASC, start_time ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                events += FamilyEvent(
+                    -1L,
+                    cursor.getString(3),
+                    cursor.getString(1),
+                    cursor.getString(0),
+                    "",
+                    cursor.getString(2),
+                    cursor.getString(4) ?: ""
+                )
+            }
+        }
+        return events
     }
 
     // ---- Sync: export every synced row, and merge rows from another device ----

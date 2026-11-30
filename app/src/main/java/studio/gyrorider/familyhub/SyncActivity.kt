@@ -76,7 +76,7 @@ class SyncActivity : AppCompatActivity() {
         val hostCard = card()
         hostCard.addView(label("Cet appareil garde les données", 16, ink, true))
         hostCard.addView(label(
-            "Démarre l'hôte, puis laisse cet écran ouvert. Les autres appareils se connectent avec l'adresse et le code.",
+            "Utilise cet appareil comme point de départ. Il affiche un code à 4 chiffres et son adresse ; laisse cet écran ouvert pendant que les autres appareils se synchronisent. Tout reste sur le Wi-Fi de la maison, sans serveur extérieur.",
             13, muted
         ))
         hostCard.addView(space(12))
@@ -98,7 +98,10 @@ class SyncActivity : AppCompatActivity() {
         // Client card.
         val clientCard = card()
         clientCard.addView(label("Rejoindre un appareil", 16, ink, true))
-        clientCard.addView(label("Tape l'adresse affichée sur l'hôte, par exemple 192.168.1.20.", 13, muted))
+        clientCard.addView(label(
+            "Sur un autre appareil de la maison : entre l'adresse affichée par l'hôte (par exemple 192.168.1.20) et le code à 4 chiffres. Les deux appareils échangent leurs données ; en cas de conflit, la modification la plus récente gagne.",
+            13, muted
+        ))
         val address = EditText(this).apply {
             hint = "Adresse de l'hôte"
             setSingleLine(true)
@@ -119,67 +122,59 @@ class SyncActivity : AppCompatActivity() {
         root.addView(clientCard)
         root.addView(space(14))
 
-        // Calendar accounts: optional, nothing is connected until one is saved here.
-        val accountCard = card()
-        accountCard.addView(label("Comptes du calendrier (facultatif)", 16, ink, true))
-        accountCard.addView(label(
-            "Pour iCloud : ton identifiant Apple et un mot de passe propre à l'application, créé dans les réglages de ton compte Apple. Il est gardé chiffré sur cet appareil.",
+        // Read-only calendars: optional. The family pastes each calendar's iCal link once.
+        val calendarCard = card()
+        calendarCard.addView(label("Calendriers en lecture seule (facultatif)", 16, ink, true))
+        calendarCard.addView(label(
+            "Affiche les rendez-vous de Google, Outlook ou iCloud dans le calendrier de la famille. Il suffit de coller le lien iCal de chaque agenda. Les événements ne se modifient pas ici, et le lien donne accès à l'agenda : ne le partage pas.",
             13, muted
         ))
-        accountCard.addView(space(10))
-        val accountStatus = label("", 13, muted)
-        fun showAccountStatus() {
-            accountStatus.text = if (CalendarAccounts.isIcloudSaved(this)) {
-                "iCloud : enregistré pour ${CalendarAccounts.icloudId(this)}. La lecture du calendrier n'est pas encore branchée."
-            } else {
-                "iCloud : non connecté."
+        calendarCard.addView(space(10))
+        val calendarStatus = label("", 13, muted)
+        val fields = CalendarLinks.sources.map { (key, name) ->
+            val help = when (key) {
+                "google" -> "Google Agenda : Paramètres de l'agenda, puis « Adresse secrète au format iCal »."
+                "outlook" -> "Outlook : Paramètres, Calendriers partagés, « Publier un calendrier », puis copie le lien ICS."
+                else -> "iCloud : sur icloud.com, Calendrier, partage l'agenda en public, puis copie le lien."
             }
+            calendarCard.addView(label(name, 14, ink, true))
+            calendarCard.addView(label(help, 12, muted))
+            val field = EditText(this).apply {
+                hint = "Lien iCal de $name"
+                setSingleLine(true)
+                setText(CalendarLinks.link(this@SyncActivity, key))
+            }
+            calendarCard.addView(field)
+            calendarCard.addView(space(8))
+            Triple(key, name, field)
         }
-        val appleId = EditText(this).apply {
-            hint = "Identifiant Apple"
-            setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            setText(CalendarAccounts.icloudId(this@SyncActivity))
-        }
-        val appPassword = EditText(this).apply {
-            hint = "Mot de passe de l'application"
-            setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        accountCard.addView(appleId)
-        accountCard.addView(appPassword)
-        accountCard.addView(space(12))
-        accountCard.addView(pill("Enregistrer iCloud", blue, white).apply {
+        calendarCard.addView(space(4))
+        calendarCard.addView(pill("Enregistrer et lire les calendriers", blue, white).apply {
             setOnClickListener {
-                val id = appleId.text.toString().trim()
-                val password = appPassword.text.toString().trim()
-                if (id.isEmpty() || password.isEmpty()) {
-                    accountStatus.text = "Entre l'identifiant et le mot de passe de l'application."
-                } else if (CalendarAccounts.saveIcloud(this@SyncActivity, id, password)) {
-                    appPassword.setText("")
-                    showAccountStatus()
-                } else {
-                    accountStatus.text = "Impossible d'enregistrer ces informations sur cet appareil."
+                fields.forEach { (key, name, field) ->
+                    val url = field.text.toString().trim()
+                    if (url.isEmpty()) {
+                        CalendarLinks.clearLink(this@SyncActivity, key)
+                        database.clearExternalEvents(name)
+                    } else {
+                        CalendarLinks.saveLink(this@SyncActivity, key, url)
+                    }
                 }
+                readCalendars(calendarStatus)
             }
         })
-        accountCard.addView(space(10))
-        accountCard.addView(pill("Retirer iCloud", white, ink).apply {
-            setOnClickListener {
-                CalendarAccounts.clearIcloud(this@SyncActivity)
-                appleId.setText("")
-                appPassword.setText("")
-                showAccountStatus()
-            }
+        calendarCard.addView(space(10))
+        calendarCard.addView(pill("Actualiser maintenant", white, ink).apply {
+            setOnClickListener { readCalendars(calendarStatus) }
         })
-        accountCard.addView(space(10))
-        accountCard.addView(accountStatus)
-        accountCard.addView(space(6))
-        accountCard.addView(label("Google et Outlook : à venir, avec une connexion sécurisée.", 12, muted))
-        showAccountStatus()
-        root.addView(accountCard)
+        calendarCard.addView(space(10))
+        calendarCard.addView(calendarStatus)
+        calendarCard.addView(space(6))
+        calendarCard.addView(label(
+            "Les calendriers se relisent aussi tout seuls environ toutes les 6 heures, à l'ouverture du calendrier. Un lien vide retire cet agenda.",
+            12, muted
+        ))
+        root.addView(calendarCard)
         root.addView(space(14))
 
         status = label("", 14, muted)
@@ -190,6 +185,21 @@ class SyncActivity : AppCompatActivity() {
             setBackgroundColor(canvas)
             addView(root)
         }
+    }
+
+    // Reads every saved calendar link in the background, then reports what was found.
+    private fun readCalendars(calendarStatus: TextView) {
+        calendarStatus.text = "Lecture des calendriers…"
+        Thread {
+            val report = CalendarLinks.refreshAll(this@SyncActivity)
+            runOnUiThread {
+                calendarStatus.text = if (report.isEmpty()) {
+                    "Aucun lien enregistré."
+                } else {
+                    report.joinToString("\n")
+                }
+            }
+        }.start()
     }
 
     // ---- Host side ----
