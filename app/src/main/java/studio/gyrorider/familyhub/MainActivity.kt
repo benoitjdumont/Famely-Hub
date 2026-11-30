@@ -509,18 +509,57 @@ class MainActivity : AppCompatActivity() {
         byPerson.forEach { (name, items) ->
             val key = items.first().person
             val done = items.count { it.done }
-            val chip = TextView(this).apply {
-                text = "$name   $done/${items.size}   ⭐ ${database.getStars(key)}"
-                textSize = 14f
-                setTextColor(ink)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setPadding(dp(14), dp(10), dp(14), dp(10))
-                background = rounded(memberColors(key).second, 22)
+            val (accent, fill) = memberColors(key)
+            val chip = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = rounded(fill, 22)
+                setPadding(dp(10), dp(8), dp(14), dp(10))
                 isFocusable = true
                 isClickable = true
                 setOnClickListener {
                     startActivity(Intent(this@MainActivity, ChoresActivity::class.java))
                 }
+            }
+            // Avatar: the first letter of the name, in the person's accent colour.
+            val top = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            top.addView(TextView(this).apply {
+                text = name.first().uppercaseChar().toString()
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFFFFFFF.toInt())
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(accent)
+                }
+            }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) })
+            top.addView(TextView(this).apply {
+                text = "$name   $done/${items.size}   ⭐ ${database.getStars(key)}"
+                textSize = 14f
+                setTextColor(ink)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            })
+            chip.addView(top)
+
+            // Progress bar: the filled part is the tasks done this week.
+            if (items.isNotEmpty()) {
+                val bar = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    background = rounded(0x99FFFFFF.toInt(), 4)
+                }
+                if (done > 0) {
+                    bar.addView(
+                        View(this).apply { background = rounded(accent, 4) },
+                        LinearLayout.LayoutParams(0, dp(6), done.toFloat())
+                    )
+                }
+                if (items.size - done > 0) {
+                    bar.addView(View(this), LinearLayout.LayoutParams(0, dp(6), (items.size - done).toFloat()))
+                }
+                chip.addView(bar, LinearLayout.LayoutParams(dp(170), dp(6)).apply { topMargin = dp(6) })
             }
             val params = LinearLayout.LayoutParams(-2, -2)
             params.marginEnd = dp(8)
