@@ -6,8 +6,10 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -155,7 +157,7 @@ class ChoresActivity : AppCompatActivity() {
                 database.setChoreDone(chore.id, checked)
                 database.addStar(chore.person, if (checked) 1 else -1)
                 if (checked) {
-                    Toast.makeText(this@ChoresActivity, "🎉 Bravo ! ⭐ +1", Toast.LENGTH_SHORT).show()
+                    celebrate(chore.person.ifBlank { "toute la famille" })
                 }
                 refresh()
             }
@@ -177,6 +179,55 @@ class ChoresActivity : AppCompatActivity() {
         params.bottomMargin = dp(6)
         row.layoutParams = params
         return row
+    }
+
+    // Big celebration: emojis float up over the whole screen and a "Bravo" card pops in.
+    // The overlay sits on the window, so it survives the refresh that follows a tick.
+    private fun celebrate(person: String) {
+        val decor = window.decorView as ViewGroup
+        val overlay = FrameLayout(this)
+        val width = resources.displayMetrics.widthPixels.coerceAtLeast(1)
+        val height = resources.displayMetrics.heightPixels
+        val emojis = listOf("⭐", "🎉", "🌟", "🥳", "🎈", "💫", "🎊", "✨")
+        val random = java.util.Random()
+        repeat(20) { i ->
+            val piece = TextView(this).apply {
+                text = emojis[random.nextInt(emojis.size)]
+                textSize = 30f + random.nextInt(18)
+            }
+            overlay.addView(piece, FrameLayout.LayoutParams(-2, -2).apply {
+                leftMargin = random.nextInt(width)
+                topMargin = height - dp(140)
+            })
+            piece.animate()
+                .translationY(-height * 0.8f)
+                .alpha(0f)
+                .setStartDelay((i * 45).toLong())
+                .setDuration(1400)
+                .start()
+        }
+        val message = TextView(this).apply {
+            text = "🎉 Bravo $person !\n⭐ +1"
+            textSize = 34f
+            gravity = Gravity.CENTER
+            setTextColor(ink)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            background = rounded(0xF2FFFFFF.toInt(), 28)
+            setPadding(dp(28), dp(18), dp(28), dp(18))
+            scaleX = 0.3f
+            scaleY = 0.3f
+            alpha = 0f
+        }
+        overlay.addView(message, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        message.animate()
+            .scaleX(1f).scaleY(1f).alpha(1f)
+            .setDuration(350)
+            .withEndAction {
+                message.animate().alpha(0f).setStartDelay(900).setDuration(300).start()
+            }
+            .start()
+        decor.addView(overlay, FrameLayout.LayoutParams(-1, -1))
+        overlay.postDelayed({ decor.removeView(overlay) }, 1800)
     }
 
     // Stable colour per person name, the same idea as the event colours.
