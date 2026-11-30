@@ -11,9 +11,29 @@ android {
         applicationId = "studio.gyrorider.familyhub"
         minSdk = 21
         targetSdk = 28
-        versionCode = 1
+        // CI sets GITHUB_RUN_NUMBER, which grows on every build, so each new APK
+        // is a valid upgrade over the previous one. Local builds fall back to 1.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // One fixed debug key for every build (committed on purpose, debug only).
+    // Android refuses to install an update signed with a different key, so the
+    // default per-machine debug key on CI would break upgrades.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {
