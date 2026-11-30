@@ -461,6 +461,15 @@ class MainActivity : AppCompatActivity() {
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     setPadding(dp(6), dp(4), dp(6), dp(4))
                     background = rounded(memberColors(chore.person).second, 8)
+                    isClickable = true
+                    isFocusable = true
+                    // Same rule as the Tâches screen: ticking gives a star, unticking takes it back.
+                    setOnClickListener {
+                        val nowDone = !chore.done
+                        database.setChoreDone(chore.id, nowDone)
+                        database.addStar(chore.person, if (nowDone) 1 else -1)
+                        refreshEvents()
+                    }
                 }
                 val chipParams = LinearLayout.LayoutParams(-1, -2)
                 chipParams.bottomMargin = dp(4)
