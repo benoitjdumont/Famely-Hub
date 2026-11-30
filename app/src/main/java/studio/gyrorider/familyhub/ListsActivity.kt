@@ -1,0 +1,252 @@
+package studio.gyrorider.familyhub
+
+import android.app.AlertDialog
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+
+// Custom lists (Valise, À faire, Liste de voyage...) shown as pastel columns,
+// like the Skylight "Lists" screen. Each column is one list.
+class ListsActivity : AppCompatActivity() {
+    private val ink = 0xFF26384A.toInt()
+    private val muted = 0xFF718096.toInt()
+    private val blue = 0xFF456B91.toInt()
+    private val canvas = 0xFFF4F7FA.toInt()
+    private val white = 0xFFFFFFFF.toInt()
+    private val tints = listOf(
+        0xFFFBE7DF.toInt(), // peach
+        0xFFDDF0E7.toInt(), // mint
+        0xFFDCE8F5.toInt(), // sky
+        0xFFF7E1E7.toInt(), // rose
+        0xFFEAE4F7.toInt(), // lavender
+        0xFFF8EBD9.toInt(), // sand
+        0xFFDDF0F2.toInt()  // teal
+    )
+    private lateinit var database: FamilyDatabase
+    private lateinit var columns: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        database = FamilyDatabase(this)
+        window.statusBarColor = canvas
+        window.navigationBarColor = canvas
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        setContentView(buildScreen())
+        refresh()
+    }
+
+    private fun buildScreen(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(20), dp(24), dp(20))
+            setBackgroundColor(canvas)
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        heading.addView(label("LISTES", 12, blue, true))
+        heading.addView(label("Listes de la famille", 26, ink, true))
+        header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(pill("Retour", white, ink).apply {
+            setOnClickListener { finish() }
+        })
+        header.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        header.addView(pill("+ Liste", blue, white).apply {
+            setOnClickListener { showAddListDialog() }
+        })
+        root.addView(header)
+        root.addView(space(16))
+
+        columns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val scroll = HorizontalScrollView(this).apply {
+            isFillViewport = false
+            addView(columns)
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
+    }
+
+    private fun refresh() {
+        if (!::columns.isInitialized) return
+        columns.removeAllViews()
+        val lists = database.getLists()
+        if (lists.isEmpty()) {
+            columns.addView(label("Aucune liste pour le moment.\nTouchez + Liste pour commencer.", 14, muted))
+            return
+        }
+        val itemsByList = database.getListItems().groupBy { it.listId }
+        lists.forEach { list ->
+            val tint = tints[(list.id % tints.size).toInt()]
+            val column = listColumn(list, itemsByList[list.id].orEmpty(), tint)
+            val params = LinearLayout.LayoutParams(dp(260), -1)
+            params.rightMargin = dp(12)
+            columns.addView(column, params)
+        }
+    }
+
+    private fun listColumn(list: TaskList, items: List<ListItem>, tint: Int): View {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(tint, 18)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }
+
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setOnLongClickListener {
+                AlertDialog.Builder(this@ListsActivity)
+                    .setTitle("Supprimer la liste ?")
+                    .setMessage(list.name)
+                    .setNegativeButton("Annuler", null)
+                    .setPositiveButton("Supprimer") { _, _ ->
+                        database.deleteList(list.id)
+                        refresh()
+                    }
+                    .show()
+                true
+            }
+        }
+        head.addView(label(list.name, 16, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val open = items.count { !it.checked }
+        head.addView(label("$open", 12, muted, true))
+        column.addView(head)
+        column.addView(space(10))
+
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        if (items.isEmpty()) {
+            body.addView(label("Vide. Touchez Ajouter.", 12, muted))
+        }
+        items.forEach { item -> body.addView(itemRow(item)) }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            addView(body)
+        }
+        column.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        column.addView(space(8))
+        column.addView(pill("+ Ajouter", white, blue).apply {
+            setOnClickListener { showAddItemDialog(list.id, list.name) }
+        }, LinearLayout.LayoutParams(-2, -2))
+        return column
+    }
+
+    private fun itemRow(item: ListItem): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(white, 12)
+            setPadding(dp(6), dp(2), dp(6), dp(2))
+        }
+        val check = CheckBox(this).apply {
+            text = item.name
+            textSize = 14f
+            isChecked = item.checked
+            setTextColor(if (item.checked) muted else ink)
+            setOnCheckedChangeListener { _, checked ->
+                database.setListItemChecked(item.id, checked)
+                refresh()
+            }
+        }
+        row.addView(check, LinearLayout.LayoutParams(0, -2, 1f))
+        row.setOnLongClickListener {
+            AlertDialog.Builder(this@ListsActivity)
+                .setTitle("Retirer cet élément ?")
+                .setMessage(item.name)
+                .setNegativeButton("Annuler", null)
+                .setPositiveButton("Retirer") { _, _ ->
+                    database.deleteListItem(item.id)
+                    refresh()
+                }
+                .show()
+            true
+        }
+        val params = LinearLayout.LayoutParams(-1, -2)
+        params.bottomMargin = dp(6)
+        row.layoutParams = params
+        return row
+    }
+
+    private fun showAddListDialog() {
+        val input = EditText(this).apply {
+            hint = "Nom de la liste (ex. Valise)"
+            setSingleLine(true)
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Nouvelle liste")
+            .setView(input)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Enregistrer") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotEmpty()) {
+                    database.addList(name)
+                    refresh()
+                }
+            }
+            .show()
+    }
+
+    private fun showAddItemDialog(listId: Long, listName: String) {
+        val input = EditText(this).apply {
+            hint = "Élément à ajouter"
+            setSingleLine(true)
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        AlertDialog.Builder(this)
+            .setTitle(listName)
+            .setView(input)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Ajouter") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotEmpty()) {
+                    database.addListItem(listId, name)
+                    refresh()
+                }
+            }
+            .show()
+    }
+
+    private fun label(value: String, size: Int, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            text = value
+            textSize = size.toFloat()
+            setTextColor(color)
+            if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+
+    private fun pill(value: String, bg: Int, fg: Int) = TextView(this).apply {
+        text = value
+        textSize = 14f
+        gravity = Gravity.CENTER
+        setTextColor(fg)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setPadding(dp(18), dp(10), dp(18), dp(10))
+        background = rounded(bg, 22)
+        isFocusable = true
+        isClickable = true
+    }
+
+    private fun space(height: Int) = View(this).apply {
+        layoutParams = LinearLayout.LayoutParams(1, dp(height))
+    }
+
+    private fun rounded(color: Int, radius: Int) =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+}

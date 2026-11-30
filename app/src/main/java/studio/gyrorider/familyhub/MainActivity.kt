@@ -144,6 +144,13 @@ class MainActivity : AppCompatActivity() {
         heading.addView(label("Notre semaine", 30, ink, true))
         heading.addView(label("Toute la famille, au même endroit", 14, muted))
         header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+        val listsButton = pill("Listes", 0xFFFFFFFF.toInt(), ink).apply {
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { startActivity(Intent(this@MainActivity, ListsActivity::class.java)) }
+        }
+        header.addView(listsButton)
+        header.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
         val add = pill("+ Ajouter", blue, 0xFFFFFFFF.toInt()).apply {
             isFocusable = true
             isClickable = true

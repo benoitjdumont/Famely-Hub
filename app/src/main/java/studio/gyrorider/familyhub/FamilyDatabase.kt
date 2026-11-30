@@ -23,8 +23,12 @@ data class GroceryItem(
     val sourceUrl: String
 )
 
+data class TaskList(val id: Long, val name: String)
+
+data class ListItem(val id: Long, val listId: Long, val name: String, val checked: Boolean)
+
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 4) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 5) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -37,6 +41,7 @@ class FamilyDatabase(context: Context) :
             )""".trimIndent()
         )
         createGroceriesTable(db)
+        createListTables(db)
         val samples = listOf(
             listOf("08:15", "École", "Départ de la maison", "Léa"),
             listOf("15:30", "Soccer", "Terrain municipal", "Alex"),
@@ -67,8 +72,26 @@ class FamilyDatabase(context: Context) :
         )
     }
 
+    private fun createListTables(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS task_lists (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL
+            )""".trimIndent()
+        )
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS list_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                list_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                is_checked INTEGER NOT NULL DEFAULT 0
+            )""".trimIndent()
+        )
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createGroceriesTable(db)
+        if (oldVersion < 5) createListTables(db)
         if (oldVersion in 1..3) {
             db.execSQL("ALTER TABLE events ADD COLUMN member TEXT NOT NULL DEFAULT ''")
         }
@@ -155,4 +178,69 @@ class FamilyDatabase(context: Context) :
 
     fun deleteGrocery(id: Long): Int =
         writableDatabase.delete("groceries", "id = ?", arrayOf(id.toString()))
+
+    fun getLists(): List<TaskList> {
+        val lists = mutableListOf<TaskList>()
+        readableDatabase.query(
+            "task_lists", arrayOf("id", "name"), null, null, null, null, "id ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                lists += TaskList(cursor.getLong(0), cursor.getString(1))
+            }
+        }
+        return lists
+    }
+
+    fun getListItems(): List<ListItem> {
+        val items = mutableListOf<ListItem>()
+        readableDatabase.query(
+            "list_items",
+            arrayOf("id", "list_id", "name", "is_checked"),
+            null, null, null, null,
+            "list_id ASC, is_checked ASC, id ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                items += ListItem(
+                    cursor.getLong(0),
+                    cursor.getLong(1),
+                    cursor.getString(2),
+                    cursor.getInt(3) == 1
+                )
+            }
+        }
+        return items
+    }
+
+    fun addList(name: String): Long {
+        val values = ContentValues().apply { put("name", name) }
+        return writableDatabase.insert("task_lists", null, values)
+    }
+
+    fun deleteList(id: Long) {
+        writableDatabase.beginTransaction()
+        try {
+            writableDatabase.delete("list_items", "list_id = ?", arrayOf(id.toString()))
+            writableDatabase.delete("task_lists", "id = ?", arrayOf(id.toString()))
+            writableDatabase.setTransactionSuccessful()
+        } finally {
+            writableDatabase.endTransaction()
+        }
+    }
+
+    fun addListItem(listId: Long, name: String): Long {
+        val values = ContentValues().apply {
+            put("list_id", listId)
+            put("name", name)
+            put("is_checked", 0)
+        }
+        return writableDatabase.insert("list_items", null, values)
+    }
+
+    fun setListItemChecked(id: Long, checked: Boolean): Int {
+        val values = ContentValues().apply { put("is_checked", if (checked) 1 else 0) }
+        return writableDatabase.update("list_items", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun deleteListItem(id: Long): Int =
+        writableDatabase.delete("list_items", "id = ?", arrayOf(id.toString()))
 }
