@@ -27,8 +27,10 @@ data class TaskList(val id: Long, val name: String)
 
 data class ListItem(val id: Long, val listId: Long, val name: String, val checked: Boolean)
 
+data class Chore(val id: Long, val person: String, val title: String, val done: Boolean)
+
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 5) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 6) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -42,6 +44,7 @@ class FamilyDatabase(context: Context) :
         )
         createGroceriesTable(db)
         createListTables(db)
+        createChoresTable(db)
         val samples = listOf(
             listOf("08:15", "École", "Départ de la maison", "Léa"),
             listOf("15:30", "Soccer", "Terrain municipal", "Alex"),
@@ -72,6 +75,17 @@ class FamilyDatabase(context: Context) :
         )
     }
 
+    private fun createChoresTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS chores (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                person TEXT NOT NULL DEFAULT '',
+                title TEXT NOT NULL,
+                is_done INTEGER NOT NULL DEFAULT 0
+            )""".trimIndent()
+        )
+    }
+
     private fun createListTables(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE IF NOT EXISTS task_lists (
@@ -92,6 +106,7 @@ class FamilyDatabase(context: Context) :
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createGroceriesTable(db)
         if (oldVersion < 5) createListTables(db)
+        if (oldVersion < 6) createChoresTable(db)
         if (oldVersion in 1..3) {
             db.execSQL("ALTER TABLE events ADD COLUMN member TEXT NOT NULL DEFAULT ''")
         }
@@ -243,4 +258,47 @@ class FamilyDatabase(context: Context) :
 
     fun deleteListItem(id: Long): Int =
         writableDatabase.delete("list_items", "id = ?", arrayOf(id.toString()))
+
+    fun getChores(): List<Chore> {
+        val chores = mutableListOf<Chore>()
+        readableDatabase.query(
+            "chores",
+            arrayOf("id", "person", "title", "is_done"),
+            null, null, null, null,
+            "person COLLATE NOCASE ASC, is_done ASC, id ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                chores += Chore(
+                    cursor.getLong(0),
+                    cursor.getString(1),
+                    cursor.getString(2),
+                    cursor.getInt(3) == 1
+                )
+            }
+        }
+        return chores
+    }
+
+    fun addChore(person: String, title: String): Long {
+        val values = ContentValues().apply {
+            put("person", person)
+            put("title", title)
+            put("is_done", 0)
+        }
+        return writableDatabase.insert("chores", null, values)
+    }
+
+    fun setChoreDone(id: Long, done: Boolean): Int {
+        val values = ContentValues().apply { put("is_done", if (done) 1 else 0) }
+        return writableDatabase.update("chores", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun deleteChore(id: Long): Int =
+        writableDatabase.delete("chores", "id = ?", arrayOf(id.toString()))
+
+    // "Nouvelle semaine": every chore goes back to not done.
+    fun resetChores(): Int {
+        val values = ContentValues().apply { put("is_done", 0) }
+        return writableDatabase.update("chores", values, null, null)
+    }
 }

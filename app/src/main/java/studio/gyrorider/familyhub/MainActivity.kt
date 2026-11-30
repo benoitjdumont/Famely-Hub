@@ -236,7 +236,11 @@ class MainActivity : AppCompatActivity() {
         }
         side.addView(groceryScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         side.addView(space(10))
-        side.addView(infoCard("Petites tâches", "Les missions de chacun", "Prochainement"))
+        side.addView(infoCard("Petites tâches", "Les missions de chacun", "Ouvrir").apply {
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { startActivity(Intent(this@MainActivity, ChoresActivity::class.java)) }
+        })
         side.addView(space(8))
         side.addView(infoCard("Repas", "Planifier la semaine", "Prochainement"))
         content.addView(side, LinearLayout.LayoutParams(0, -1, 1f))
