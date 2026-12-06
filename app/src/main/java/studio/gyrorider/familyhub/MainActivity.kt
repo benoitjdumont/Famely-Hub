@@ -111,30 +111,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val raw = received.joinToString("\n")
-        val urlMatch = Regex("https?://[^\\s<>\\\"]+", RegexOption.IGNORE_CASE)
-            .find(raw)?.value
-        val sourceUrl = urlMatch?.trimEnd('.', ',', ';', ')', ']', '>')
-            ?: incoming.dataString.orEmpty().takeIf {
-                it.startsWith("http://", true) || it.startsWith("https://", true)
-            }.orEmpty()
-
-        val cleanedText = raw
-            .replace(Regex("<[^>]+>"), " ")
-            .replace(Regex("https?://[^\\s<>\\\"]+", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-        val suggestedName = subject?.toString()?.trim().orEmpty()
-            .ifBlank { cleanedText.take(100) }
-            .ifBlank { "Offre partagée depuis Flipp" }
-
-        val preview = raw.ifBlank {
-            "Flipp a ouvert Family Hub, mais n'a transmis aucun texte lisible. Tu peux quand même saisir le nom de l'article."
-        }
+        // Split the share into a product name, price, store and link, so the form is prefilled.
+        // The family can still change every field before anything is saved.
+        val offer = FlippShareParser.parse(
+            subject = subject?.toString(),
+            texts = received,
+            dataUrl = incoming.dataString
+        )
+        val hasText = received.isNotEmpty()
         showAddGroceryDialog(
-            prefillName = suggestedName,
-            sourceUrl = sourceUrl,
-            sharedContent = preview
+            prefillName = offer.name,
+            prefillPrice = offer.price,
+            prefillStore = offer.store,
+            sourceUrl = offer.sourceUrl,
+            sharedContent = if (hasText) received.joinToString("\n") else ""
         )
         // Prevent the same share from being reprocessed after an activity recreation.
         setIntent(Intent(this, MainActivity::class.java))
@@ -811,7 +801,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showAddGroceryDialog(prefillName: String = "", sourceUrl: String = "", sharedContent: String = "") {
+    private fun showAddGroceryDialog(
+        prefillName: String = "",
+        prefillPrice: String = "",
+        prefillStore: String = "",
+        sourceUrl: String = "",
+        sharedContent: String = ""
+    ) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), 0)
@@ -829,10 +825,12 @@ class MainActivity : AppCompatActivity() {
         val store = EditText(this).apply {
             hint = "Magasin (facultatif)"
             setSingleLine(true)
+            setText(prefillStore)
         }
         val price = EditText(this).apply {
             hint = "Prix (facultatif)"
             setSingleLine(true)
+            setText(prefillPrice)
         }
         form.addView(name)
         form.addView(quantity)
@@ -840,6 +838,10 @@ class MainActivity : AppCompatActivity() {
         form.addView(price)
         if (sharedContent.isNotBlank()) {
             form.addView(label("Vérifiez les informations reçues avant de les ajouter.", 12, muted))
+        } else if (sourceUrl.isNotBlank() || prefillName.isNotBlank()) {
+            form.addView(label("Vérifiez le nom avant de l'ajouter.", 12, muted))
+        } else {
+            form.addView(label("Flipp n'a transmis aucun texte lisible. Tu peux saisir le nom de l'article.", 12, muted))
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(if (sharedContent.isBlank()) "Ajouter à l'épicerie" else "Importer dans l'épicerie")
@@ -854,11 +856,24 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "Entre le nom de l'article.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
+                val storeName = store.text.toString().trim()
+                // Sharing the same offer again must not add it twice.
+                val existing = runCatching {
+                    database.getGroceries().firstOrNull {
+                        isSameGrocery(it.name, it.store, it.sourceUrl, itemName, storeName, sourceUrl)
+                    }
+                }.getOrNull()
+                if (existing != null) {
+                    Toast.makeText(this, "« ${existing.name} » est déjà dans la liste d'épicerie.", Toast.LENGTH_LONG).show()
+                    dialog.dismiss()
+                    return@setOnClickListener
+                }
+
                 val savedId = try {
                     database.addGrocery(
                         itemName,
                         quantity.text.toString().trim(),
-                        store.text.toString().trim(),
+                        storeName,
                         price.text.toString().trim(),
                         sourceUrl
                     )
