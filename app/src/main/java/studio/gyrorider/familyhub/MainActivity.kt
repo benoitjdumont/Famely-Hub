@@ -123,11 +123,39 @@ class MainActivity : AppCompatActivity() {
             prefillName = offer.name,
             prefillPrice = offer.price,
             prefillStore = offer.store,
+            prefillQuantity = offer.quantity,
             sourceUrl = offer.sourceUrl,
-            sharedContent = if (hasText) received.joinToString("\n") else ""
+            sharedContent = if (hasText) received.joinToString("\n") else "",
+            diagnostic = shareDiagnostic(incoming, received, offer)
         )
         // Prevent the same share from being reprocessed after an activity recreation.
         setIntent(Intent(this, MainActivity::class.java))
+    }
+
+    // Describes exactly what Flipp sent, for diagnosis on a real device. Logged, and shown in debug builds.
+    private fun shareDiagnostic(incoming: Intent, received: List<String>, offer: SharedOffer): String {
+        val lines = mutableListOf<String>()
+        lines += "action=${incoming.action} type=${incoming.type} data=${incoming.dataString}"
+        runCatching {
+            incoming.extras?.keySet()?.forEach { key ->
+                @Suppress("DEPRECATION")
+                val value = incoming.extras?.get(key)
+                lines += "extra $key (${value?.javaClass?.simpleName}) = ${value.toString().take(400)}"
+            }
+        }
+        runCatching {
+            val clip = incoming.clipData
+            lines += "clipData items=${clip?.itemCount ?: 0}"
+            if (clip != null) for (i in 0 until clip.itemCount) {
+                val item = clip.getItemAt(i)
+                lines += "  clip[$i] text=${item.text?.toString()?.take(400)} uri=${item.uri}"
+            }
+        }
+        lines += "textes retenus (${received.size}) : " + received.joinToString(" | ") { it.take(300) }
+        lines += "analyse : nom='${offer.name}' prix='${offer.price}' magasin='${offer.store}' quantité='${offer.quantity}' lien='${offer.sourceUrl}'"
+        val text = lines.joinToString("\n")
+        android.util.Log.d("FamilyHubFlipp", text)
+        return text
     }
 
     override fun onDestroy() {
@@ -805,8 +833,10 @@ class MainActivity : AppCompatActivity() {
         prefillName: String = "",
         prefillPrice: String = "",
         prefillStore: String = "",
+        prefillQuantity: String = "",
         sourceUrl: String = "",
-        sharedContent: String = ""
+        sharedContent: String = "",
+        diagnostic: String = ""
     ) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -821,6 +851,7 @@ class MainActivity : AppCompatActivity() {
         val quantity = EditText(this).apply {
             hint = "Quantité (facultatif)"
             setSingleLine(true)
+            setText(prefillQuantity)
         }
         val store = EditText(this).apply {
             hint = "Magasin (facultatif)"
@@ -847,6 +878,26 @@ class MainActivity : AppCompatActivity() {
         )
         form.addView(status)
 
+        // Debug builds only: the diagnostic text can be copied and sent for analysis.
+        val isDebugBuild = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        val diagnosticBox = TextView(this).apply {
+            text = "Diagnostic (en attente de la page Flipp…)\n$diagnostic"
+            textSize = 10f
+            setTextColor(muted)
+            typeface = Typeface.MONOSPACE
+            visibility = if (isDebugBuild) View.VISIBLE else View.GONE
+        }
+        val copyDiagnostic = pill("Copier le diagnostic", 0xFFF0F0EE.toInt(), ink).apply {
+            visibility = if (isDebugBuild) View.VISIBLE else View.GONE
+            setOnClickListener {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("diagnostic Flipp", diagnosticBox.text))
+                Toast.makeText(this@MainActivity, "Diagnostic copié.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        form.addView(copyDiagnostic)
+        form.addView(diagnosticBox)
+
         // The link in the share is opened in the background to read the name, price and store.
         // Only empty fields are filled, so anything the family already typed is kept.
         val fetchingLink = sourceUrl.takeIf { FlippOfferFetcher.isFlippLink(it) }
@@ -857,14 +908,20 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     val shown = dialogRef?.isShowing == true
                     if (!shown) return@runOnUiThread
-                    if (found == null || found.isEmpty) {
-                        status.text = "Impossible de lire le nom sur la page Flipp. Saisis le nom de l'article."
-                        return@runOnUiThread
+                    if (found == null) {
+                        status.text = "Le lien Flipp n'a pas pu être ouvert. Saisis les informations."
+                    } else if (found.isEmpty) {
+                        status.text = "La page du lien ne contient pas les détails de l'offre. Saisis les informations."
+                    } else {
+                        if (name.text.isBlank() && found.name.isNotBlank()) name.setText(found.name)
+                        if (price.text.isBlank() && found.price.isNotBlank()) price.setText(found.price)
+                        if (store.text.isBlank() && found.store.isNotBlank()) store.setText(found.store)
+                        if (quantity.text.isBlank() && found.quantity.isNotBlank()) quantity.setText(found.quantity)
+                        status.text = "Détails trouvés sur la page de l'offre. Vérifie-les avant d'ajouter."
                     }
-                    if (name.text.isBlank() && found.name.isNotBlank()) name.setText(found.name)
-                    if (price.text.isBlank() && found.price.isNotBlank()) price.setText(found.price)
-                    if (store.text.isBlank() && found.store.isNotBlank()) store.setText(found.store)
-                    status.text = "Détails trouvés sur la page de l'offre. Vérifie-les avant d'ajouter."
+                    val trace = found?.trace?.joinToString("\n").orEmpty()
+                    android.util.Log.d("FamilyHubFlipp", trace)
+                    diagnosticBox.text = "Diagnostic\n$diagnostic\n--- Lecture du lien ---\n$trace"
                 }
             }.start()
         }

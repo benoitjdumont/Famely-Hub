@@ -164,4 +164,25 @@ class FlippShareParserTest {
             )
         )
     }
+
+    @Test
+    fun quantityIsReadFromOfferText() {
+        assertEquals("235 g", FlippShareParser.quantityOf("Doritos Nacho 235 g"))
+        assertEquals("4 L", FlippShareParser.quantityOf("Lait 2 % 4 L"))
+        assertEquals("1,5 kg", FlippShareParser.quantityOf("Pain 1.5 kg"))
+        assertEquals("12 unités", FlippShareParser.quantityOf("Oeufs 12 unités"))
+        assertEquals("", FlippShareParser.quantityOf("Beurre 4,25 $"))
+        assertEquals("", FlippShareParser.quantityOf("Lait chez Maxi"))
+    }
+
+    @Test
+    fun offerQuantityIsPrefilled() {
+        val offer = FlippShareParser.parse(
+            subject = null,
+            texts = listOf("Doritos Nacho 235 g 3,49 $ chez IGA"),
+            dataUrl = null
+        )
+        assertEquals("235 g", offer.quantity)
+        assertEquals("3,49 $", offer.price)
+    }
 }

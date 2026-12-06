@@ -6,7 +6,8 @@ data class SharedOffer(
     val name: String,
     val price: String,
     val store: String,
-    val sourceUrl: String
+    val sourceUrl: String,
+    val quantity: String = ""
 )
 
 // Turns the raw share (subject, text, HTML text, links) into a product name, a price,
@@ -28,6 +29,18 @@ object FlippShareParser {
 
     // Sentences Flipp or other apps put around a shared link. They describe the share, not the product.
     // Matched on normalised text (lowercase, ’ replaced by ', accents kept).
+    // "235 g", "4 L", "1,5 kg", "12 unités", "454 g". The unit must follow the number directly.
+    private val quantityRegex = Regex(
+        "(\\d+(?:[.,]\\d+)?)\\s?(kg|g|ml|l|lb|oz|unités?|pqt|pk|rouleaux?)(?![\\p{L}])",
+        RegexOption.IGNORE_CASE
+    )
+
+    // Returns "235 g" style text, or "" when no quantity is written.
+    fun quantityOf(value: String): String {
+        val match = quantityRegex.find(value) ?: return ""
+        return "${match.groupValues[1].replace('.', ',')} ${match.groupValues[2]}"
+    }
+
     private val genericPatterns = listOf(
         Regex("^d[ée]couvrez\\b.*"),
         Regex("^d[ée]couvrir\\b.*"),
@@ -87,7 +100,8 @@ object FlippShareParser {
             name = name.take(80),
             price = price,
             store = store,
-            sourceUrl = link
+            sourceUrl = link,
+            quantity = quantityOf(name.ifBlank { plain })
         )
     }
 
