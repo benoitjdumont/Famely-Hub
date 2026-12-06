@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.FamilyHub" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <item name="colorPrimary">#456B91</item>
-        <item name="colorPrimaryVariant">#345675</item>
-        <item name="colorSecondary">#78A9C8</item>
+        <item name="colorPrimary">#B86F52</item>
+        <item name="colorPrimaryVariant">#95543D</item>
+        <item name="colorSecondary">#D9AD70</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:statusBarColor">#F4F7FA</item>
-        <item name="android:navigationBarColor">#F4F7FA</item>
+        <item name="android:statusBarColor">#FAF8F2</item>
+        <item name="android:navigationBarColor">#FAF8F2</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowBackground">#F4F7FA</item>
+        <item name="android:windowBackground">#FAF8F2</item>
     </style>
 </resources>
