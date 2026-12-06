@@ -15,15 +15,82 @@ private val WHITE = 0xFFFFFFFF.toInt()
 
 // Puts the tab bar beside a screen's content.
 fun withRail(activity: AppCompatActivity, content: View, selected: String): View {
+    val compact = activity.resources.displayMetrics.widthPixels /
+        activity.resources.displayMetrics.density < 600f
     val page = LinearLayout(activity).apply {
-        orientation = LinearLayout.HORIZONTAL
+        orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
     }
-    page.addView(sideRail(activity, selected), LinearLayout.LayoutParams(railWidth(activity), -1))
-    page.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
+    if (compact) {
+        page.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(bottomNavigation(activity, selected), LinearLayout.LayoutParams(-1, dpOf(activity, 62)))
+    } else {
+        page.addView(sideRail(activity, selected), LinearLayout.LayoutParams(railWidth(activity), -1))
+        page.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
+    }
     return page
 }
 
 fun railWidth(activity: AppCompatActivity): Int = dpOf(activity, 76)
+
+private fun bottomNavigation(activity: AppCompatActivity, selected: String): View {
+    val bar = android.widget.HorizontalScrollView(activity).apply {
+        isHorizontalScrollBarEnabled = false
+        isFillViewport = true
+        setBackgroundColor(WHITE)
+    }
+    val items = LinearLayout(activity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    fun go(target: Class<*>, key: String) {
+        if (key == selected) return
+        activity.startActivity(Intent(activity, target))
+        if (activity !is MainActivity) activity.finish()
+    }
+    val destinations = listOf(
+        Triple("📅", "Calendrier", "calendar"),
+        Triple("✓", "Tâches", "tasks"),
+        Triple("★", "Prix", "rewards"),
+        Triple("🍴", "Repas", "meals"),
+        Triple("🖼", "Photos", "photos"),
+        Triple("☰", "Listes", "lists"),
+        Triple("⚙", "Réglages", "settings")
+    )
+    destinations.forEach { (icon, label, key) ->
+        val target = when (key) {
+            "calendar" -> MainActivity::class.java
+            "tasks" -> ChoresActivity::class.java
+            "rewards" -> RewardsActivity::class.java
+            "meals" -> MealsActivity::class.java
+            "photos" -> PhotosActivity::class.java
+            "lists" -> ListsActivity::class.java
+            else -> SyncActivity::class.java
+        }
+        val item = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dpOf(activity, 10), dpOf(activity, 5), dpOf(activity, 10), dpOf(activity, 5))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { go(target, key) }
+        }
+        item.addView(TextView(activity).apply {
+            text = icon
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTextColor(if (selected == key) INK else MUTED)
+        })
+        item.addView(TextView(activity).apply {
+            text = label
+            textSize = 9f
+            gravity = Gravity.CENTER
+            setTextColor(if (selected == key) INK else MUTED)
+        })
+        items.addView(item, LinearLayout.LayoutParams(0, -1, 1f))
+    }
+    bar.addView(items)
+    return bar
+}
 
 fun sideRail(activity: AppCompatActivity, selected: String): View {
     val rail = LinearLayout(activity).apply {
