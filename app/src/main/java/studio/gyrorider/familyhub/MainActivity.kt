@@ -183,32 +183,43 @@ class MainActivity : AppCompatActivity() {
         }
         val calendar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val sectionHeader = LinearLayout(this).apply {
+            orientation = if (narrow) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val calendarTitleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        sectionHeader.addView(sectionTitle("CALENDRIER"), LinearLayout.LayoutParams(0, -2, 1f))
+        calendarTitleRow.addView(sectionTitle("CALENDRIER"), LinearLayout.LayoutParams(0, -2, 1f))
         eventCount = label("", 11, muted)
-        sectionHeader.addView(eventCount)
-        sectionHeader.addView(pill("+ Ajouter", blue, 0xFFFFFFFF.toInt()).apply {
+        calendarTitleRow.addView(eventCount)
+        calendarTitleRow.addView(pill("+ Ajouter", blue, 0xFFFFFFFF.toInt()).apply {
             isFocusable = true
             isClickable = true
             setOnClickListener { showAddEventDialog() }
         })
-        sectionHeader.addView(pill("◀", 0xFFFFFFFF.toInt(), ink).apply {
+        val weekControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = if (narrow) Gravity.START else Gravity.CENTER_VERTICAL
+        }
+        weekControls.addView(pill("◀", 0xFFFFFFFF.toInt(), ink).apply {
             isFocusable = true
             isClickable = true
             setOnClickListener { shiftWeek(-1) }
         })
-        sectionHeader.addView(pill("Auj.", 0xFFFFFFFF.toInt(), ink).apply {
+        weekControls.addView(pill("Auj.", 0xFFFFFFFF.toInt(), ink).apply {
             isFocusable = true
             isClickable = true
             setOnClickListener { weekOffset = 0; refreshWeek() }
         })
-        sectionHeader.addView(pill("▶", 0xFFFFFFFF.toInt(), ink).apply {
+        weekControls.addView(pill("▶", 0xFFFFFFFF.toInt(), ink).apply {
             isFocusable = true
             isClickable = true
             setOnClickListener { shiftWeek(1) }
         })
+        sectionHeader.addView(calendarTitleRow)
+        if (narrow) sectionHeader.addView(weekControls)
+        else sectionHeader.addView(weekControls)
         calendar.addView(sectionHeader)
         calendar.addView(space(10))
         // Week grid: hour labels on the left, one column per day, events placed by time.
