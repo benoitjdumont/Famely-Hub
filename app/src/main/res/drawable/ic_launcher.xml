@@ -4,8 +4,13 @@
     android:height="48dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#DCEFF8" android:pathData="M0,0h108v108h-108z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M54,18 L17,48 L24,56 L29,52 L29,86 Q29,90 33,90 L75,90 Q79,90 79,86 L79,52 L84,56 L91,48 Z" />
-    <path android:fillColor="#2D6F91" android:pathData="M45,90 L45,65 Q45,61 49,61 L59,61 Q63,61 63,65 L63,90 Z" />
-    <path android:fillColor="#2D6F91" android:pathData="M38,48 A7,7 0,1 0,52 48 A7,7 0,1 0,38 48 M56,48 A7,7 0,1 0,70 48 A7,7 0,1 0,56 48" />
+    <!-- Transparent canvas: the logo blends into the Family Hub rail. -->
+    <path
+        android:fillColor="#F7F6F2"
+        android:strokeColor="#27364B"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        android:pathData="M54,18 L17,48 L24,56 L29,52 L29,86 Q29,90 33,90 L75,90 Q79,90 79,86 L79,52 L84,56 L91,48 Z" />
+    <path android:fillColor="#607F9F" android:pathData="M45,90 L45,65 Q45,61 49,61 L59,61 Q63,61 63,65 L63,90 Z" />
+    <path android:fillColor="#607F9F" android:pathData="M38,48 A7,7 0,1 0,52 48 A7,7 0,1 0,38 48 M56,48 A7,7 0,1 0,70 48 A7,7 0,1 0,56 48" />
 </vector>
