@@ -14,9 +14,9 @@ import androidx.appcompat.app.AppCompatActivity
 
 // Stars for each person, with a goal bar. One star per chore ticked (see ChoresActivity).
 class RewardsActivity : AppCompatActivity() {
-    private val ink = 0xFF1E1E1E.toInt()
-    private val muted = 0xFF7A7A7A.toInt()
-    private val canvas = 0xFFF7F7F5.toInt()
+    private val ink = 0xFF29392F.toInt()
+    private val muted = 0xFF778078.toInt()
+    private val canvas = 0xFFFAF8F2.toInt()
     private val track = 0xFFECECEA.toInt()
     private val white = 0xFFFFFFFF.toInt()
     private val goal = 20
