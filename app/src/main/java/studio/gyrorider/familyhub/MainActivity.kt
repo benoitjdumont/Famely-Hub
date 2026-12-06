@@ -836,12 +836,37 @@ class MainActivity : AppCompatActivity() {
         form.addView(quantity)
         form.addView(store)
         form.addView(price)
-        if (sharedContent.isNotBlank()) {
-            form.addView(label("Vérifiez les informations reçues avant de les ajouter.", 12, muted))
-        } else if (sourceUrl.isNotBlank() || prefillName.isNotBlank()) {
-            form.addView(label("Vérifiez le nom avant de l'ajouter.", 12, muted))
-        } else {
-            form.addView(label("Flipp n'a transmis aucun texte lisible. Tu peux saisir le nom de l'article.", 12, muted))
+        val status = label(
+            when {
+                sourceUrl.isNotBlank() && FlippOfferFetcher.isFlippLink(sourceUrl) ->
+                    "Recherche des détails de l'offre…"
+                sharedContent.isNotBlank() -> "Vérifiez les informations reçues avant de les ajouter."
+                else -> "Flipp n'a transmis aucun texte lisible. Tu peux saisir le nom de l'article."
+            },
+            12, muted
+        )
+        form.addView(status)
+
+        // The link in the share is opened in the background to read the name, price and store.
+        // Only empty fields are filled, so anything the family already typed is kept.
+        val fetchingLink = sourceUrl.takeIf { FlippOfferFetcher.isFlippLink(it) }
+        var dialogRef: AlertDialog? = null
+        if (fetchingLink != null) {
+            Thread {
+                val found = FlippOfferFetcher.fetch(fetchingLink)
+                runOnUiThread {
+                    val shown = dialogRef?.isShowing == true
+                    if (!shown) return@runOnUiThread
+                    if (found == null || found.isEmpty) {
+                        status.text = "Impossible de lire le nom sur la page Flipp. Saisis le nom de l'article."
+                        return@runOnUiThread
+                    }
+                    if (name.text.isBlank() && found.name.isNotBlank()) name.setText(found.name)
+                    if (price.text.isBlank() && found.price.isNotBlank()) price.setText(found.price)
+                    if (store.text.isBlank() && found.store.isNotBlank()) store.setText(found.store)
+                    status.text = "Détails trouvés sur la page de l'offre. Vérifie-les avant d'ajouter."
+                }
+            }.start()
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(if (sharedContent.isBlank()) "Ajouter à l'épicerie" else "Importer dans l'épicerie")
@@ -849,6 +874,7 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Ajouter", null)
             .create()
+        dialogRef = dialog
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val itemName = name.text.toString().trim()
@@ -864,7 +890,14 @@ class MainActivity : AppCompatActivity() {
                     }
                 }.getOrNull()
                 if (existing != null) {
-                    Toast.makeText(this, "« ${existing.name} » est déjà dans la liste d'épicerie.", Toast.LENGTH_LONG).show()
+                    // Already on the list: if it was ticked off, put it back to buy instead of adding a copy.
+                    if (existing.checked) {
+                        database.setGroceryChecked(existing.id, false)
+                        refreshGroceries()
+                        Toast.makeText(this, "« ${existing.name} » était coché : remis dans la liste à acheter.", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "« ${existing.name} » est déjà dans la liste d'épicerie.", Toast.LENGTH_LONG).show()
+                    }
                     dialog.dismiss()
                     return@setOnClickListener
                 }

@@ -6,41 +6,125 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FlippShareParserTest {
+    private val captureLink = "https://click.flipp.com/aB3dE9xYz"
+
+    // 1. The exact text of the captured share: a generic sentence and a link.
     @Test
-    fun separatesLinkFromDescriptiveText() {
+    fun capturedGenericShareGivesNoName() {
         val offer = FlippShareParser.parse(
             subject = null,
-            texts = listOf("Doritos 200 g 3,49 $ chez IGA\nhttps://flipp.com/item/123"),
+            texts = listOf("Découvrez cette offre sur Flipp! $captureLink"),
             dataUrl = null
         )
-        assertEquals("https://flipp.com/item/123", offer.sourceUrl)
+        assertEquals("", offer.name)
+        assertEquals("", offer.price)
+        assertEquals("", offer.store)
+        assertEquals(captureLink, offer.sourceUrl)
+    }
+
+    @Test
+    fun capturedGenericShareWithGenericSubjectGivesNoName() {
+        val offer = FlippShareParser.parse(
+            subject = "Découvrez cette offre sur Flipp!",
+            texts = listOf("Découvrez cette offre sur Flipp! $captureLink"),
+            dataUrl = null
+        )
+        assertEquals("", offer.name)
+        assertEquals(captureLink, offer.sourceUrl)
+    }
+
+    @Test
+    fun genericShareSubjectsAreNeverNames() {
+        listOf(
+            "Partage de texte",
+            "Offre partagée",
+            "Offre partagée depuis Flipp",
+            "Flipp",
+            "Partagé depuis Flipp",
+            "Découvrir cette offre",
+            "Check out this deal on Flipp!"
+        ).forEach { subject ->
+            val offer = FlippShareParser.parse(subject = subject, texts = listOf(captureLink), dataUrl = null)
+            assertEquals("subject '$subject' must not be a name", "", offer.name)
+        }
+    }
+
+    @Test
+    fun genericDetectionCoversVariants() {
+        assertTrue(FlippShareParser.isGenericText("Découvrez cette offre sur Flipp!"))
+        assertTrue(FlippShareParser.isGenericText("decouvrez cette offre sur flipp"))
+        assertTrue(FlippShareParser.isGenericText("Partage de texte"))
+        assertTrue(FlippShareParser.isGenericText("Offre partagée"))
+        assertTrue(FlippShareParser.isGenericText(""))
+        assertFalse(FlippShareParser.isGenericText("Doritos Nacho 235 g"))
+        assertFalse(FlippShareParser.isGenericText("Store brand eggs"))
+    }
+
+    // 2. A real product name with a price and a store.
+    @Test
+    fun realProductWithPriceAndStore() {
+        val offer = FlippShareParser.parse(
+            subject = null,
+            texts = listOf("Doritos Nacho 235 g\n3,49 $ chez IGA\n$captureLink"),
+            dataUrl = null
+        )
+        assertEquals("Doritos Nacho 235 g", offer.name)
         assertEquals("3,49 $", offer.price)
         assertEquals("IGA", offer.store)
-        assertTrue(offer.name.contains("Doritos"))
-        assertFalse(offer.name.contains("http"))
+        assertEquals(captureLink, offer.sourceUrl)
     }
 
     @Test
-    fun usesSubjectAsNameWhenItIsReal() {
+    fun realSubjectIsKeptWhenNotGeneric() {
         val offer = FlippShareParser.parse(
-            subject = "Doritos 200 g",
-            texts = listOf("Doritos 200 g 3,49 $ chez IGA"),
+            subject = "Doritos Nacho 235 g",
+            texts = listOf("Découvrez cette offre sur Flipp! $captureLink"),
             dataUrl = null
         )
-        assertEquals("Doritos 200 g", offer.name)
+        assertEquals("Doritos Nacho 235 g", offer.name)
     }
 
     @Test
-    fun ignoresGenericSubject() {
+    fun genericSentenceBeforeProductIsSkipped() {
         val offer = FlippShareParser.parse(
-            subject = "Flipp",
-            texts = listOf("Beurre 454 g 4,25 $"),
+            subject = "Partage de texte",
+            texts = listOf("Beurre 454 g 4,25 $ chez Maxi\nDécouvrez cette offre sur Flipp! $captureLink"),
             dataUrl = null
         )
         assertEquals("Beurre 454 g", offer.name)
         assertEquals("4,25 $", offer.price)
+        assertEquals("Maxi", offer.store)
     }
 
+    @Test
+    fun storeBrandIsNotTakenAsStore() {
+        val offer = FlippShareParser.parse(
+            subject = null,
+            texts = listOf("Store brand eggs 12 unités 2,99 $"),
+            dataUrl = null
+        )
+        assertEquals("", offer.store)
+        assertEquals("Store brand eggs 12 unités", offer.name)
+    }
+
+    // 3. Only a link: nothing is invented.
+    @Test
+    fun linkOnlyGivesOnlyTheLink() {
+        val offer = FlippShareParser.parse(subject = null, texts = listOf(captureLink), dataUrl = null)
+        assertEquals("", offer.name)
+        assertEquals("", offer.price)
+        assertEquals("", offer.store)
+        assertEquals(captureLink, offer.sourceUrl)
+    }
+
+    @Test
+    fun linkFromDataUrlIsUsedWhenTextHasNoLink() {
+        val offer = FlippShareParser.parse(subject = null, texts = listOf("Lait 2 % 4 L"), dataUrl = captureLink)
+        assertEquals(captureLink, offer.sourceUrl)
+        assertEquals("Lait 2 % 4 L", offer.name)
+    }
+
+    // 4. No text at all.
     @Test
     fun emptyShareGivesBlankFields() {
         val offer = FlippShareParser.parse(subject = null, texts = emptyList(), dataUrl = null)
@@ -50,12 +134,13 @@ class FlippShareParserTest {
         assertEquals("", offer.sourceUrl)
     }
 
+    // 5. Duplicates.
     @Test
     fun sameLinkIsSameGrocery() {
         assertTrue(
             isSameGrocery(
-                existingName = "Lait", existingStore = "Maxi", existingSourceUrl = "https://a",
-                name = "Lait 2 %", store = "Metro", sourceUrl = "https://a"
+                existingName = "Lait", existingStore = "Maxi", existingSourceUrl = captureLink,
+                name = "Lait 2 %", store = "Metro", sourceUrl = captureLink
             )
         )
     }
