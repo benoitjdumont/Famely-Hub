@@ -26,11 +26,13 @@ class PreferencesActivity:AppCompatActivity(){
   card.addView(label(title,16,p.ink,true));card.addView(label(desc,13,p.muted));card.addView(space(5));card.addView(label("Ouvrir  →",12,p.accent,true))
   root.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(11)})
  }
- // Explains how to bring an offer into the grocery list, since a Flipp share carries no product details.
+ // Opens a separate page that explains how to bring a Flipp offer into the grocery list.
  private fun flippHelp():View{
-  val card=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(12),dp(14),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(0xFFFFFFFF.toInt());cornerRadius=dp(14).toFloat()}}
+  val card=LinearLayout(this).apply{orientation=1;setPadding(dp(15),dp(14),dp(15),dp(14));background=GradientDrawable().apply{setColor(0xFFFFFFFF.toInt());cornerRadius=dp(15).toFloat()};isClickable=true;isFocusable=true;setOnClickListener{startActivity(Intent(this@PreferencesActivity,FlippHelpActivity::class.java))}}
   card.addView(label("Importer une offre Flipp",16,p.ink,true))
-  card.addView(label("Le partage direct depuis Flipp ne transmet que le texte « Découvrez cette offre… » et un lien. Le nom, le prix et le magasin n'y figurent pas.\n\nPour importer une offre :\n1. Ouvre l'offre dans Flipp et touche « Voir l'article ».\n2. Dans le navigateur, ouvre la page du produit (par exemple walmart.ca).\n3. Partage cette page vers Family Hub.\n4. Vérifie le nom, le magasin et la quantité, puis saisis le prix, qui n'est pas transmis.\n5. Touche « Ajouter ».\n\nLe magasin est rempli automatiquement pour les sites Maxi, Walmart, IGA, Metro, Super C, Provigo et Costco. Rien n'est ajouté sans ta confirmation ; les champs vides restent à remplir.",13,p.muted))
+  card.addView(label("Comment importer une offre, et ce qui est rempli automatiquement",13,p.muted))
+  card.addView(space(5))
+  card.addView(label("Ouvrir  →",12,p.accent,true))
   return card
  }
  private fun label(t:String,s:Int,c:Int,b:Boolean=false)=TextView(this).apply{text=t;textSize=s.toFloat();setTextColor(c);if(b)typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)}
