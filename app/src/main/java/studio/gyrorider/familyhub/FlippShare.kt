@@ -31,7 +31,7 @@ object FlippShareParser {
     // Matched on normalised text (lowercase, ’ replaced by ', accents kept).
     // "235 g", "4 L", "1,5 kg", "12 unités", "454 g". The unit must follow the number directly.
     private val quantityRegex = Regex(
-        "(\\d+(?:[.,]\\d+)?)\\s?(kg|g|ml|l|lb|oz|unités?|pqt|pk|rouleaux?)(?![\\p{L}])",
+        "(\\d+(?:[.,]\\d+)?)\\s?(kg|g|ml|l|lb|oz|unités?|pièces?|pcs|pqt|pk|rouleaux?)(?![\\p{L}])",
         RegexOption.IGNORE_CASE
     )
 
@@ -40,6 +40,9 @@ object FlippShareParser {
         val match = quantityRegex.find(value) ?: return ""
         return "${match.groupValues[1].replace('.', ',')} ${match.groupValues[2]}"
     }
+
+    // A page title ending with its site: " - Walmart.ca", " - IGA.com".
+    private val siteSuffix = Regex("\\s-\\s([\\p{L}0-9&' ]{2,30})\\.(?:ca|com)\\s*$", RegexOption.IGNORE_CASE)
 
     private val genericPatterns = listOf(
         Regex("^d[ée]couvrez\\b.*"),
@@ -83,10 +86,13 @@ object FlippShareParser {
             ?: dataUrl?.takeIf { it.startsWith("http", ignoreCase = true) }.orEmpty()
 
         val price = priceRegex.find(plain)?.value?.trim().orEmpty()
-        val store = storeRegex.find(plain)?.groupValues?.get(1)?.trim()
+        val storeInText = storeRegex.find(plain)?.groupValues?.get(1)?.trim()
             ?.trimEnd('.', ',', ':', '-', ' ')
             ?.takeUnless { isGenericText(it) || it.equals("flipp", ignoreCase = true) }
             .orEmpty()
+        // Web page titles end with the site: "<produit> - Walmart.ca" gives the store "Walmart".
+        val storeInSubject = siteSuffix.find(subject.orEmpty())?.groupValues?.get(1)?.trim().orEmpty()
+        val store = storeInText.ifBlank { storeInSubject }
 
         // Subject first when it names a product; otherwise the first line that names one.
         val fromSubject = cleanName(subject.orEmpty(), price, store)
@@ -97,7 +103,7 @@ object FlippShareParser {
         val name = fromSubject.takeIf { it.isNotBlank() } ?: fromText
 
         return SharedOffer(
-            name = name.take(80),
+            name = name.take(200),
             price = price,
             store = store,
             sourceUrl = link,

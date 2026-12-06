@@ -185,4 +185,33 @@ class FlippShareParserTest {
         assertEquals("235 g", offer.quantity)
         assertEquals("3,49 $", offer.price)
     }
+
+    // Real share from Samsung Internet on a Walmart product page (diagnostic copied from the phone).
+    private val walmartTitle = "Appareil de diffusion en continu 4K Pro avec commande vocale mains libres de Google TV et Dolby Atmos/Dolby Vision d’onn. - Walmart.ca"
+    private val walmartUrl = "https://www.walmart.ca/fr/ip/Appareil-de-diffusion-en-continu-4K-Pro-avec-commande-vocale-mains-libres-de-Google-TV-et-Dolby-Atmos-Dolby-Vision-d-onn/3ZOTV6K4P8B5"
+
+    @Test
+    fun webPageShareGivesFullNameStoreAndLink() {
+        val offer = FlippShareParser.parse(subject = walmartTitle, texts = listOf(walmartUrl), dataUrl = null)
+        assertEquals(
+            "Appareil de diffusion en continu 4K Pro avec commande vocale mains libres de Google TV et Dolby Atmos/Dolby Vision d’onn",
+            offer.name
+        )
+        assertEquals("Walmart", offer.store)
+        assertEquals("", offer.price)
+        assertEquals("", offer.quantity)
+        assertEquals(walmartUrl, offer.sourceUrl)
+    }
+
+    @Test
+    fun webPageShareWithPiecesGivesQuantity() {
+        val offer = FlippShareParser.parse(
+            subject = "LEGO Pokémon Honor Ball 30729 Ensemble de construction (46 pièces) - Walmart.ca",
+            texts = listOf("https://www.walmart.ca/fr/ip/LEGO-Pok-mon-Premier-Ball-30729/2A2O345GBSIW"),
+            dataUrl = null
+        )
+        assertEquals("LEGO Pokémon Honor Ball 30729 Ensemble de construction (46 pièces)", offer.name)
+        assertEquals("Walmart", offer.store)
+        assertEquals("46 pièces", offer.quantity)
+    }
 }
