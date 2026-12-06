@@ -18,9 +18,8 @@ class AppearanceActivity:AppCompatActivity(){
   root.addView(label("Apparence",28,p.ink,true))
   root.addView(label("Choisis les couleurs de Family Hub.",14,p.muted))
   root.addView(space(18))
-  root.addView(label("Thèmes",17,p.ink,true))
-  root.addView(label("Le changement s’applique à l’ensemble de l’interface.",12,p.muted))
-  root.addView(space(12))
+  root.addView(label("Thèmes classiques",17,p.ink,true))
+  root.addView(space(8))
   option(root,"Bleu ardoise","slate","Classique, profond et équilibré",0xFF27364B.toInt(),0xFF607F9F.toInt(),0xFFF7F6F2.toInt())
   option(root,"Océan","ocean","Bleu marin et ambiance lumineuse",0xFF183F55.toInt(),0xFF4D91A8.toInt(),0xFFF1F7F9.toInt())
   option(root,"Terre cuite","terracotta","Chaleureux, naturel et doux",0xFF594238.toInt(),0xFFB86F52.toInt(),0xFFFAF4EF.toInt())
@@ -28,6 +27,14 @@ class AppearanceActivity:AppCompatActivity(){
   option(root,"Lavande","lavender","Violet doux et fond légèrement mauve",0xFF514568.toInt(),0xFF9A83B8.toInt(),0xFFF7F3FA.toInt())
   option(root,"Sable","sand","Tons beige, pierre et caramel",0xFF665746.toInt(),0xFFB18B60.toInt(),0xFFFAF6EF.toInt())
   option(root,"Bordeaux","burgundy","Prune rosé et fond poudré",0xFF603D49.toInt(),0xFFAA7185.toInt(),0xFFFAF4F6.toInt())
+  root.addView(space(10))
+  root.addView(label("Pastels et tons clairs",17,p.ink,true))
+  root.addView(label("Des couleurs plus douces, lumineuses et discrètes.",12,p.muted))
+  root.addView(space(8))
+  option(root,"Ciel pastel","sky_pastel","Bleu ciel doux et fond presque blanc",0xFF496B82.toInt(),0xFF8AB8D0.toInt(),0xFFF3FAFD.toInt())
+  option(root,"Rose poudré","rose_pastel","Rose tendre et ambiance délicate",0xFF765766.toInt(),0xFFD59BB5.toInt(),0xFFFFF6F9.toInt())
+  option(root,"Lilas clair","lilas_pastel","Mauve pastel et nuances lavande",0xFF62577D.toInt(),0xFFA99BCB.toInt(),0xFFF8F6FC.toInt())
+  option(root,"Pêche douce","peche_pastel","Pêche et crème, chaleureux et lumineux",0xFF805B4C.toInt(),0xFFD9A58D.toInt(),0xFFFFF8F3.toInt())
   return ScrollView(this).apply{addView(root)}
  }
  private fun option(root:LinearLayout,title:String,key:String,desc:String,dark:Int,accent:Int,background:Int){
