@@ -113,27 +113,21 @@ class MainActivity : AppCompatActivity() {
 
         // Split the share into a product name, price, store and link, so the form is prefilled.
         // The family can still change every field before anything is saved.
-        val offer = FlippShareParser.parse(
-            subject = subject?.toString(),
-            texts = received,
-            dataUrl = incoming.dataString
+        val draft = FlippImportExtractor.extract(
+            ImportInput.SharedText(subject = subject?.toString(), texts = received, dataUrl = incoming.dataString)
         )
         val hasText = received.isNotEmpty()
         showAddGroceryDialog(
-            prefillName = offer.name,
-            prefillPrice = offer.price,
-            prefillStore = offer.store,
-            prefillQuantity = offer.quantity,
-            sourceUrl = offer.sourceUrl,
+            draft = draft,
             sharedContent = if (hasText) received.joinToString("\n") else "",
-            diagnostic = shareDiagnostic(incoming, received, offer)
+            diagnostic = shareDiagnostic(incoming, received, draft)
         )
         // Prevent the same share from being reprocessed after an activity recreation.
         setIntent(Intent(this, MainActivity::class.java))
     }
 
     // Describes exactly what Flipp sent, for diagnosis on a real device. Logged, and shown in debug builds.
-    private fun shareDiagnostic(incoming: Intent, received: List<String>, offer: SharedOffer): String {
+    private fun shareDiagnostic(incoming: Intent, received: List<String>, offer: DraftItem): String {
         val lines = mutableListOf<String>()
         lines += "action=${incoming.action} type=${incoming.type} data=${incoming.dataString}"
         runCatching {
@@ -828,6 +822,18 @@ class MainActivity : AppCompatActivity() {
             groceryList.addView(row, params)
         }
     }
+
+    // Opens the grocery form prefilled from an import draft. Same form and rules as the other entry points.
+    private fun showAddGroceryDialog(draft: DraftItem, sharedContent: String = "", diagnostic: String = "") =
+        showAddGroceryDialog(
+            prefillName = draft.name,
+            prefillPrice = draft.price,
+            prefillStore = draft.store,
+            prefillQuantity = draft.quantity,
+            sourceUrl = draft.sourceUrl,
+            sharedContent = sharedContent,
+            diagnostic = diagnostic
+        )
 
     private fun showAddGroceryDialog(
         prefillName: String = "",
