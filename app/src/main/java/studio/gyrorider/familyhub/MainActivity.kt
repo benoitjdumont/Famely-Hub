@@ -20,10 +20,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
-    private val ink = 0xFF1E1E1E.toInt()
-    private val muted = 0xFF7A7A7A.toInt()
-    private val blue = 0xFF2B2B2B.toInt()
-    private val canvas = 0xFFF7F7F5.toInt()
+    private val ink = 0xFF29392F.toInt()
+    private val muted = 0xFF778078.toInt()
+    private val blue = 0xFFB86F52.toInt()
+    private val canvas = 0xFFFAF8F2.toInt()
     private lateinit var database: FamilyDatabase
     private lateinit var eventList: LinearLayout
     private lateinit var eventCount: TextView
@@ -361,7 +361,7 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(if (isToday) 0xFFFFFFFF.toInt() else muted)
                 typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
                 setPadding(0, dp(8), 0, dp(8))
-                background = rounded(if (isToday) 0xFFE4574B.toInt() else 0xFFFFFFFF.toInt(), 14)
+                background = rounded(if (isToday) 0xFFB86F52.toInt() else 0xFFFFFFFF.toInt(), 14)
             }
             val params = if (narrow) {
                 LinearLayout.LayoutParams(dp(92), -2)
