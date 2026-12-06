@@ -18,11 +18,11 @@ import java.util.Locale
 // Weekly meal plan: breakfast, lunch and dinner for each day, one week at a time.
 // Tap a meal to write it; leave it empty to remove it.
 class MealsActivity : AppCompatActivity() {
-    private val ink = 0xFF1E1E1E.toInt()
-    private val muted = 0xFF7A7A7A.toInt()
-    private val canvas = 0xFFF7F7F5.toInt()
+    private val ink = 0xFF29392F.toInt()
+    private val muted = 0xFF778078.toInt()
+    private val canvas = 0xFFFAF8F2.toInt()
     private val white = 0xFFFFFFFF.toInt()
-    private val today = 0xFFE4574B.toInt()
+    private val today = 0xFFB86F52.toInt()
 
     private val slots = listOf("breakfast" to "Petit-déjeuner", "lunch" to "Midi", "dinner" to "Souper")
     private val keyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
