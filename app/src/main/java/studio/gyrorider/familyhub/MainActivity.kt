@@ -27,6 +27,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var database: FamilyDatabase
     private lateinit var eventList: LinearLayout
     private lateinit var eventCount: TextView
+    private lateinit var weatherSummary: TextView
+    private lateinit var weatherIcon: TextView
     private lateinit var groceryList: LinearLayout
     private lateinit var groceryCount: TextView
 
@@ -174,6 +176,30 @@ class MainActivity : AppCompatActivity() {
         heading.addView(label("Toute la famille, au même endroit", 14, muted))
         header.addView(heading)
         root.addView(header)
+
+        // Compact weather summary between the Family Hub identity and the day's events.
+        val weatherCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(0xFFFFFFFF.toInt(), 16)
+            setPadding(dp(14), dp(9), dp(14), dp(9))
+            isFocusable = true
+            isClickable = true
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, SyncActivity::class.java).putExtra("section", "calendar"))
+            }
+        }
+        weatherIcon = label("☀", 27, blue, true)
+        weatherCard.addView(weatherIcon, LinearLayout.LayoutParams(dp(42), -2))
+        val weatherText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        weatherText.addView(label("MÉTÉO", 10, muted, true))
+        weatherSummary = label("Configurer une ville pour afficher la météo", 13, ink, true)
+        weatherText.addView(weatherSummary)
+        weatherCard.addView(weatherText, LinearLayout.LayoutParams(0, -2, 1f))
+        weatherCard.addView(label("›", 22, muted, true))
+        root.addView(space(8))
+        root.addView(weatherCard, LinearLayout.LayoutParams(-1, -2))
+        refreshWeatherSummary()
         root.addView(space(if (narrow) 12 else 18))
 
 
@@ -422,7 +448,22 @@ class MainActivity : AppCompatActivity() {
         refreshEvents()
         restartIdleCountdown()
         if (CalendarLinks.isStale(this)) refreshCalendarLinks()
+        refreshWeatherSummary()
         if (Weather.isStale(this)) refreshWeather()
+    }
+
+    // Shows today's saved forecast immediately, including when the device is offline.
+    private fun refreshWeatherSummary() {
+        if (!::weatherSummary.isInitialized) return
+        val city = Weather.city(this)
+        val today = dayKey(java.util.Calendar.getInstance())
+        val forecast = Weather.forecast(this)[today]
+        weatherIcon.text = forecast?.let { Weather.icon(it.code) } ?: "☀"
+        weatherSummary.text = when {
+            city.isBlank() -> "Touchez pour choisir votre ville"
+            forecast != null -> "$city  ·  Aujourd'hui : ${forecast.max}° / ${forecast.min}°"
+            else -> "$city  ·  Météo en chargement"
+        }
     }
 
     // Reads the weather in the background, then redraws the week with the new forecast.
@@ -430,7 +471,12 @@ class MainActivity : AppCompatActivity() {
         val app = this
         Thread {
             Weather.refresh(app)
-            app.runOnUiThread { if (!app.isFinishing) app.refreshWeek() }
+            app.runOnUiThread {
+                if (!app.isFinishing) {
+                    app.refreshWeek()
+                    app.refreshWeatherSummary()
+                }
+            }
         }.start()
     }
 
