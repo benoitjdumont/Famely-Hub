@@ -1,6 +1,7 @@
 package studio.gyrorider.familyhub
 
 import java.util.Calendar
+import java.util.GregorianCalendar
 import java.util.Locale
 
 // One event found in a text, waiting for the family to tick it.
@@ -53,7 +54,12 @@ object MagicParser {
 
     private fun dateIn(line: String, year: Int): DateHit? {
         isoDate.find(line)?.let { m ->
-            return DateHit(m.value, "${m.groupValues[1]}-${m.groupValues[2]}-${m.groupValues[3]}")
+            val normalized = key(
+                m.groupValues[3].toInt(),
+                m.groupValues[2].toInt(),
+                m.groupValues[1].toInt()
+            ) ?: return null
+            return DateHit(m.value, normalized)
         }
         slashDate.find(line)?.let { m ->
             val day = m.groupValues[1].toInt()
@@ -76,12 +82,19 @@ object MagicParser {
         return null
     }
 
-    private fun key(day: Int, month: Int, year: Int): String? =
-        if (day in 1..31 && month in 1..12) {
+    private fun key(day: Int, month: Int, year: Int): String? {
+        if (year !in 1..9999 || day !in 1..31 || month !in 1..12) return null
+        return try {
+            // Strict calendar validation rejects dates such as 31 February and 30 February.
+            GregorianCalendar(year, month - 1, day).apply {
+                isLenient = false
+                timeInMillis
+            }
             String.format(Locale.US, "%04d-%02d-%02d", year, month, day)
-        } else {
+        } catch (_: IllegalArgumentException) {
             null
         }
+    }
 
     // Month names with and without accents, in full or abbreviated form.
     private fun monthNumber(word: String): Int? {
