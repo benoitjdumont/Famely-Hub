@@ -153,7 +153,7 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     railItem(activity, rail, "⚙", "Réglages", selected = selected == "settings") {
         go(PreferencesActivity::class.java, "settings")
     }
-    scroll.addView(rail, android.widget.ScrollView.LayoutParams(-1, -2))
+    scroll.addView(rail)
     return scroll
 }
 
