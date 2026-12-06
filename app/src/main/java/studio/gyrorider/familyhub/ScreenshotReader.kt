@@ -42,7 +42,8 @@ object ScreenshotReader {
         }.start()
     }
 
-    private fun decodeReduced(context: Context, uri: Uri): Bitmap? {
+    // The screenshot at the size used for reading. Zones are chosen in these same pixels.
+    fun decodeReduced(context: Context, uri: Uri): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null

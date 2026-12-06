@@ -40,6 +40,28 @@ class MainActivity : AppCompatActivity() {
     private val idleHandler = Handler(Looper.getMainLooper())
     // The screenshot of a shared offer, handed to the grocery form that is about to open.
     private var pendingCapture: Uri? = null
+    // Text read from the screenshot in the open form, and how to fill that form.
+    private var pendingLines: List<OcrLine> = emptyList()
+    private var pendingApply: ((DraftItem) -> Unit)? = null
+    // The zone picker returns the rectangle the family drew; the offers inside it fill the form.
+    private val zonePicker = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        val apply = pendingApply
+        if (result.resultCode != RESULT_OK || data == null || apply == null) return@registerForActivityResult
+        val inside = OcrOfferParser.linesInZone(
+            pendingLines,
+            data.getIntExtra("left", 0), data.getIntExtra("top", 0),
+            data.getIntExtra("right", 0), data.getIntExtra("bottom", 0)
+        )
+        val found = OcrOfferParser.candidates(inside)
+        when {
+            found.isEmpty() -> Toast.makeText(this, "Aucun prix lisible dans cette zone.", Toast.LENGTH_LONG).show()
+            found.size == 1 -> apply(found.single().draft)
+            else -> Toast.makeText(this, "Plusieurs prix dans cette zone : trace un rectangle plus petit.", Toast.LENGTH_LONG).show()
+        }
+    }
     private val screensaver = Runnable {
         if (::database.isInitialized && database.getPhotoUris().isNotEmpty()) {
             startActivity(Intent(this, SlideshowActivity::class.java))
@@ -963,6 +985,7 @@ class MainActivity : AppCompatActivity() {
             ScreenshotReader.read(this, capture) { lines ->
                 if (dialogRef?.isShowing != true) return@read
                 val found = OcrOfferParser.candidates(lines)
+                pendingLines = lines
                 fun applyDraft(draft: DraftItem) {
                     val current = DraftItem(
                         name = name.text.toString(),
@@ -983,6 +1006,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     found.size == 1 -> applyDraft(found.single().draft)
                     else -> {
+                        pendingApply = { draft -> applyDraft(draft) }
                         val labels = found.map { candidate ->
                             listOf(candidate.draft.name, candidate.draft.price)
                                 .filter { it.isNotBlank() }
@@ -992,6 +1016,14 @@ class MainActivity : AppCompatActivity() {
                         AlertDialog.Builder(this)
                             .setTitle("Plusieurs offres dans la capture")
                             .setItems(labels) { _, which -> applyDraft(found[which].draft) }
+                            .setNeutralButton("Choisir une zone") { _, _ ->
+                                zonePicker.launch(
+                                    Intent(this, ZoneSelectActivity::class.java).apply {
+                                        data = capture
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                )
+                            }
                             .setNegativeButton("Annuler", null)
                             .show()
                     }

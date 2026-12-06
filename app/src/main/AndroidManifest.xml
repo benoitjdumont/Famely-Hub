@@ -13,6 +13,7 @@
         <activity android:name=".GroceryActivity" android:exported="false" />
         <activity android:name=".PreferencesActivity" android:exported="false" />
         <activity android:name=".FlippHelpActivity" android:exported="false" />
+        <activity android:name=".ZoneSelectActivity" android:exported="false" />
         <activity android:name=".AppearanceActivity" android:exported="false" />
         <activity
             android:name=".ListsActivity"
