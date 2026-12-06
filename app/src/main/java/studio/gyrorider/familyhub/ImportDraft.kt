@@ -21,6 +21,13 @@ data class DraftItem(
         price = price.ifBlank { found.price }
     )
 
+    // When the store is unknown and the link is a known grocery site, the store is read from the site's name.
+    // A store already known (from the page or the share) is kept.
+    fun withStoreFromSite(): DraftItem {
+        if (store.isNotBlank()) return this
+        return copy(store = StoreSites.storeOf(sourceUrl))
+    }
+
     companion object {
         fun fromSharedOffer(offer: SharedOffer, source: ImportSource): DraftItem = DraftItem(
             name = offer.name,
@@ -42,6 +49,33 @@ sealed interface ImportInput {
 // the family confirms the draft in the form first.
 interface ImportExtractor {
     fun extract(input: ImportInput): DraftItem
+}
+
+// A short list of grocery sites whose domain name is the store's name. Any other site gives no store.
+object StoreSites {
+    private val stores = mapOf(
+        "maxi.ca" to "Maxi",
+        "walmart.ca" to "Walmart",
+        "iga.net" to "IGA",
+        "metro.ca" to "Metro",
+        "superc.ca" to "Super C",
+        "provigo.ca" to "Provigo",
+        "costco.ca" to "Costco"
+    )
+
+    // "https://www.maxi.ca/fr/..." gives "Maxi". Blank for other sites, or when the address is not web.
+    fun storeOf(url: String): String {
+        val host = try {
+            java.net.URI(url.trim()).host?.lowercase() ?: return ""
+        } catch (error: Exception) {
+            return ""
+        }
+        if (!url.trim().startsWith("https://", ignoreCase = true) &&
+            !url.trim().startsWith("http://", ignoreCase = true)
+        ) return ""
+        val domain = host.removePrefix("www.")
+        return stores[domain].orEmpty()
+    }
 }
 
 // Flipp shares: the existing parser, unchanged, behind the common interface.

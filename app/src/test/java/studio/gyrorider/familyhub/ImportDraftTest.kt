@@ -69,6 +69,29 @@ class ImportDraftTest {
     }
 
     @Test
+    fun storeIsReadFromKnownGrocerySiteOnly() {
+        assertEquals("Maxi", StoreSites.storeOf("https://www.maxi.ca/fr/emballage-de-cotelettes/p/20216499_KG"))
+        assertEquals("Walmart", StoreSites.storeOf("https://www.walmart.ca/fr/ip/Appareil/3ZOTV6K4P8B5"))
+        assertEquals("", StoreSites.storeOf("https://example.com/recette"))
+        assertEquals("", StoreSites.storeOf("https://maxi.ca.evil.net/x"))
+        assertEquals("", StoreSites.storeOf("market://details?id=x"))
+        assertEquals("", StoreSites.storeOf("Découvrez cette offre sur Flipp!"))
+        assertEquals("", StoreSites.storeOf(""))
+    }
+
+    @Test
+    fun siteStoreFillsOnlyWhenStoreIsUnknown() {
+        val fromSite = DraftItem(name = "Côtelettes", sourceUrl = "https://www.maxi.ca/fr/x/p/1")
+        assertEquals("Maxi", fromSite.withStoreFromSite().store)
+
+        val alreadyKnown = fromSite.copy(store = "IGA")
+        assertEquals("IGA", alreadyKnown.withStoreFromSite().store)
+
+        val flippLink = DraftItem(name = "Lait", sourceUrl = "https://click.flipp.com/aB3dE9xYz")
+        assertEquals("", flippLink.withStoreFromSite().store)
+    }
+
+    @Test
     fun draftWithSameLinkIsRecognisedAsDuplicate() {
         val draft = DraftItem(name = "Lait 2 %", store = "Metro", sourceUrl = captureLink, source = ImportSource.FLIPP)
         assertTrue(

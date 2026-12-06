@@ -115,7 +115,7 @@ class MainActivity : AppCompatActivity() {
         // The family can still change every field before anything is saved.
         val draft = FlippImportExtractor.extract(
             ImportInput.SharedText(subject = subject?.toString(), texts = received, dataUrl = incoming.dataString)
-        )
+        ).withStoreFromSite()
         val hasText = received.isNotEmpty()
         showAddGroceryDialog(
             draft = draft,
@@ -919,10 +919,18 @@ class MainActivity : AppCompatActivity() {
                             "Impossible de lire les détails de l'offre. Saisis les informations."
                         }
                     } else {
-                        if (name.text.isBlank() && found.name.isNotBlank()) name.setText(found.name)
-                        if (price.text.isBlank() && found.price.isNotBlank()) price.setText(found.price)
-                        if (store.text.isBlank() && found.store.isNotBlank()) store.setText(found.store)
-                        if (quantity.text.isBlank() && found.quantity.isNotBlank()) quantity.setText(found.quantity)
+                        // Only blank fields are filled; anything the family typed is kept.
+                        val current = DraftItem(
+                            name = name.text.toString(),
+                            quantity = quantity.text.toString(),
+                            store = store.text.toString(),
+                            price = price.text.toString()
+                        )
+                        val merged = current.fillBlankFrom(found)
+                        if (merged.name != current.name) name.setText(merged.name)
+                        if (merged.price != current.price) price.setText(merged.price)
+                        if (merged.store != current.store) store.setText(merged.store)
+                        if (merged.quantity != current.quantity) quantity.setText(merged.quantity)
                         status.text = "Détails trouvés sur la page de l'offre. Vérifie-les avant d'ajouter."
                     }
                     val trace = found.trace.joinToString("\n")
