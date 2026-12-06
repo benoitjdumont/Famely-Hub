@@ -918,7 +918,8 @@ class MainActivity : AppCompatActivity() {
                 sourceUrl.isNotBlank() && FlippOfferFetcher.isFlippLink(sourceUrl) ->
                     "Recherche des détails de l'offre…"
                 sharedContent.isNotBlank() -> "Vérifiez les informations reçues avant de les ajouter."
-                else -> "Flipp n'a transmis aucun texte lisible. Tu peux saisir le nom de l'article."
+                capture != null -> "Lecture de la capture…"
+                else -> "Aucun texte lisible n'a été transmis. Tu peux saisir le nom de l'article."
             },
             12, muted
         )
@@ -1031,7 +1032,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle(if (sharedContent.isBlank()) "Ajouter à l'épicerie" else "Importer dans l'épicerie")
+            .setTitle(if (sharedContent.isBlank() && capture == null) "Ajouter à l'épicerie" else "Import intelligent")
             .setView(form)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Ajouter", null)
