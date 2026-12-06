@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -125,7 +126,13 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
         if (replace && activity !is MainActivity) activity.finish()
     }
 
-    railItem(activity, rail, "FH", "FAMILY HUB", selected = false) { }
+    rail.addView(ImageView(activity).apply {
+        setImageResource(R.drawable.ic_launcher)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        contentDescription = "Family Hub"
+    }, LinearLayout.LayoutParams(dpOf(activity, 46), dpOf(activity, 46)).apply {
+        bottomMargin = dpOf(activity, 8)
+    })
     railItem(activity, rail, "📅", "Calendrier", selected = selected == "calendar") {
         go(MainActivity::class.java, "calendar")
     }

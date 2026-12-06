@@ -171,11 +171,24 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        heading.addView(label("FAMILY HUB", 12, blue, true))
-        heading.addView(label("Notre semaine", if (narrow) 25 else 30, ink, true))
-        heading.addView(label("Toute la famille, au même endroit", 14, muted))
+        val weekHeadingRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        weekTitle = label("Notre semaine", if (narrow) 25 else 30, ink, true)
+        weekHeadingRow.addView(weekTitle, LinearLayout.LayoutParams(0, -2, 1f))
+        weekHeadingRow.addView(pill("✎", blue, 0xFFFFFFFF.toInt()).apply {
+            contentDescription = "Modifier le titre et la description de la semaine"
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { showEditWeekDialog() }
+        })
+        weekDescription = label("", 14, muted)
+        heading.addView(weekHeadingRow)
+        heading.addView(weekDescription)
         header.addView(heading)
         root.addView(header)
+        refreshWeekIdentity()
 
         // Compact weather summary between the Family Hub identity and the day's events.
         val weatherCard = LinearLayout(this).apply {
@@ -332,6 +345,69 @@ class MainActivity : AppCompatActivity() {
     private val axisDp = 44
     private val cardDp = 52
     private val dayNames = listOf("LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM")
+
+    private lateinit var weekTitle: TextView
+    private lateinit var weekDescription: TextView
+
+    // Each week has its own title and optional description, saved locally by its Monday date.
+    private fun weekPreferenceKey(): String = "week_${dayKey(weekStart())}"
+
+    private fun refreshWeekIdentity() {
+        if (!::weekTitle.isInitialized || !::weekDescription.isInitialized) return
+        val prefs = getSharedPreferences("family_week_details", MODE_PRIVATE)
+        val key = weekPreferenceKey()
+        weekTitle.text = prefs.getString("${key}_title", null)
+            ?.takeIf { it.isNotBlank() } ?: "Notre semaine"
+        val description = prefs.getString("${key}_description", "").orEmpty()
+        weekDescription.text = description
+        weekDescription.visibility = if (description.isBlank()) View.GONE else View.VISIBLE
+    }
+
+    private fun showEditWeekDialog() {
+        val prefs = getSharedPreferences("family_week_details", MODE_PRIVATE)
+        val key = weekPreferenceKey()
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(8), dp(22), 0)
+        }
+        val titleInput = EditText(this).apply {
+            hint = "Titre de la semaine"
+            setSingleLine(true)
+            setText(prefs.getString("${key}_title", ""))
+            textSize = 16f
+        }
+        val descriptionInput = EditText(this).apply {
+            hint = "Description ou informations pour la famille (facultatif)"
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 2
+            maxLines = 4
+            gravity = Gravity.TOP or Gravity.START
+            setText(prefs.getString("${key}_description", ""))
+            textSize = 15f
+        }
+        form.addView(titleInput, LinearLayout.LayoutParams(-1, -2))
+        form.addView(descriptionInput, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(8)
+        })
+        AlertDialog.Builder(this)
+            .setTitle("Personnaliser cette semaine")
+            .setView(form)
+            .setNegativeButton("Annuler", null)
+            .setNeutralButton("Effacer") { _, _ ->
+                prefs.edit().remove("${key}_title").remove("${key}_description").apply()
+                refreshWeekIdentity()
+            }
+            .setPositiveButton("Enregistrer") { _, _ ->
+                prefs.edit()
+                    .putString("${key}_title", titleInput.text.toString().trim())
+                    .putString("${key}_description", descriptionInput.text.toString().trim())
+                    .apply()
+                refreshWeekIdentity()
+            }
+            .show()
+    }
 
     // Monday of the current week, at midnight.
     private fun weekStart(): java.util.Calendar {
@@ -582,6 +658,7 @@ class MainActivity : AppCompatActivity() {
 
     // Rebuild the day headers for the chosen week, then fill the grid.
     private fun refreshWeek() {
+        refreshWeekIdentity()
         if (!::gridBlock.isInitialized) return
         gridBlock.removeViewAt(0)
         gridBlock.addView(buildWeekHeader(), 0)
