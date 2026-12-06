@@ -37,11 +37,11 @@ class AppearanceActivity:AppCompatActivity(){
   option(root,"Pêche douce","peche_pastel","Pêche et crème, chaleureux et lumineux",0xFF805B4C.toInt(),0xFFD9A58D.toInt(),0xFFFFF8F3.toInt())
   return ScrollView(this).apply{addView(root)}
  }
- private fun option(root:LinearLayout,title:String,key:String,desc:String,dark:Int,accent:Int,background:Int){
+ private fun option(root:LinearLayout,title:String,key:String,desc:String,dark:Int,accent:Int,paper:Int){
   val card=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(12),dp(13),dp(12),dp(13));background=rounded(0xFFFFFFFF.toInt());isClickable=true;isFocusable=true;setOnClickListener{FamilyAppearance.save(this@AppearanceActivity,key);recreate()}}
   card.addView(View(this).apply{background=rounded(dark)},LinearLayout.LayoutParams(dp(20),dp(38)))
   card.addView(View(this).apply{background=rounded(accent)},LinearLayout.LayoutParams(dp(20),dp(38)).apply{marginStart=dp(5)})
-  card.addView(View(this).apply{background=rounded(background);foreground=android.graphics.drawable.GradientDrawable().apply{setColor(android.graphics.Color.TRANSPARENT);setStroke(dp(1),0xFFB9BEC6.toInt());cornerRadius=dp(8).toFloat()}},LinearLayout.LayoutParams(dp(20),dp(38)).apply{marginStart=dp(5)})
+  card.addView(View(this).apply{background=rounded(paper);foreground=android.graphics.drawable.GradientDrawable().apply{setColor(android.graphics.Color.TRANSPARENT);setStroke(dp(1),0xFFB9BEC6.toInt());cornerRadius=dp(8).toFloat()}},LinearLayout.LayoutParams(dp(20),dp(38)).apply{marginStart=dp(5)})
   val labels=LinearLayout(this).apply{orientation=1;setPadding(dp(11),0,0,0)}
   labels.addView(label(title,15,p.ink,true))
   labels.addView(label(desc,12,p.muted))
