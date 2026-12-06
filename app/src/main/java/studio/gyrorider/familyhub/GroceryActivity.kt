@@ -36,14 +36,37 @@ class GroceryActivity:AppCompatActivity(){
    row.addView(CheckBox(this).apply{text=buildString{append(item.name);if(item.quantity.isNotBlank())append(" · ${item.quantity}")};isChecked=item.checked;setTextColor(if(item.checked)p.muted else p.ink);setOnCheckedChangeListener{_,v->db.setGroceryChecked(item.id,v);refresh()}},LinearLayout.LayoutParams(0,-2,1f))
    row.addView(label("⋮",22,p.muted).apply{setPadding(dp(10),dp(5),dp(10),dp(5));setOnClickListener{itemActions(item)}})
    card.addView(row);val detail=listOf(item.store,item.price).filter{it.isNotBlank()}.joinToString(" · ");if(detail.isNotBlank())card.addView(label(detail,12,p.muted))
-   if(item.sourceUrl.isNotBlank())card.addView(label("Offre importée",11,p.accent))
+   val capturePath=db.capturePathOfGrocery(item.id)
+   if(capturePath!=null)card.addView(label("Offre importée · voir la capture",11,p.accent).apply{setOnClickListener{showCapture(item.name,capturePath,item.sourceUrl)}})
+   else if(item.sourceUrl.isNotBlank())card.addView(label("Offre importée",11,p.accent))
    itemsView.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(8)})
   }
  }
  private fun itemActions(item:GroceryItem){
   AlertDialog.Builder(this).setTitle(item.name).setItems(arrayOf("Planifier dans le calendrier","Supprimer")){_,which->
-   if(which==0)schedule(item) else AlertDialog.Builder(this).setMessage("Retirer ${item.name} ?").setNegativeButton("Annuler",null).setPositiveButton("Supprimer"){_,_->db.deleteGrocery(item.id);refresh()}.show()
+   if(which==0)schedule(item) else AlertDialog.Builder(this).setMessage("Retirer ${item.name} ?").setNegativeButton("Annuler",null).setPositiveButton("Supprimer"){_,_->deleteItem(item);refresh()}.show()
   }.show()
+ }
+ // Removes the article and, with it, its saved screenshot on this phone.
+ private fun deleteItem(item:GroceryItem){
+  val path=db.removeCaptureOfGrocery(item.id)
+  if(path!=null)java.io.File(path).delete()
+  db.deleteGrocery(item.id)
+ }
+ // Shows the screenshot an offer was imported from, with its link. Nothing is changed here.
+ private fun showCapture(name:String,path:String,sourceUrl:String){
+  val image=android.widget.ImageView(this).apply{
+   adjustViewBounds=true;scaleType=android.widget.ImageView.ScaleType.FIT_CENTER
+   setImageBitmap(android.graphics.BitmapFactory.decodeFile(path,android.graphics.BitmapFactory.Options().apply{inSampleSize=2}))
+  }
+  val body=LinearLayout(this).apply{orientation=1;setPadding(dp(16),dp(8),dp(16),dp(8))}
+  body.addView(image)
+  body.addView(space(8))
+  body.addView(label("Capture enregistrée sur ce téléphone.",12,p.muted))
+  if(sourceUrl.isNotBlank())body.addView(label(sourceUrl,12,p.muted))
+  ScrollView(this).also{it.addView(body)}.let{scroll->
+   AlertDialog.Builder(this).setTitle(name).setView(scroll).setPositiveButton("Fermer",null).show()
+  }
  }
  private fun addItem(){
   val form=LinearLayout(this).apply{orientation=1;setPadding(dp(18),dp(8),dp(18),0)}

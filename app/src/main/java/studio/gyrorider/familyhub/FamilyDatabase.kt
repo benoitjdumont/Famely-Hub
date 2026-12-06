@@ -113,6 +113,17 @@ class FamilyDatabase(context: Context) :
         ) != -1L
     }
 
+    // The capture file of a grocery row, or null when it has none on this phone.
+    fun capturePathOfGrocery(id: Long): String? = groceryUid(id)?.let { captureFor(it) }
+
+    // Forgets the capture of a grocery row and returns its file path, so the caller can delete the file.
+    fun removeCaptureOfGrocery(id: Long): String? {
+        val uid = groceryUid(id) ?: return null
+        val path = captureFor(uid) ?: return null
+        writableDatabase.delete("grocery_captures", "grocery_uid = ?", arrayOf(uid))
+        return path
+    }
+
     // Every saved capture on this phone: its file path, when it was added, and its grocery item's uid.
     fun captureRows(): List<CaptureRow> {
         val rows = mutableListOf<CaptureRow>()
