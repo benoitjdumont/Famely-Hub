@@ -18,10 +18,10 @@ import androidx.appcompat.app.AppCompatActivity
 
 // Photos for the slideshow: add some from the phone, remove them, or start the slideshow.
 class PhotosActivity : AppCompatActivity() {
-    private val ink = 0xFF29392F.toInt()
-    private val muted = 0xFF778078.toInt()
-    private val blue = 0xFFB86F52.toInt()
-    private val canvas = 0xFFFAF8F2.toInt()
+    private val ink: Int get() = FamilyAppearance.palette(this).ink
+    private val muted: Int get() = FamilyAppearance.palette(this).muted
+    private val blue: Int get() = FamilyAppearance.palette(this).accent
+    private val canvas: Int get() = FamilyAppearance.palette(this).canvas
     private val white = 0xFFFFFFFF.toInt()
 
     private lateinit var database: FamilyDatabase

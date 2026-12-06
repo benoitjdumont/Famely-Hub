@@ -10,6 +10,9 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.FamilyHub">
+        <activity android:name=".GroceryActivity" android:exported="false" />
+        <activity android:name=".PreferencesActivity" android:exported="false" />
+        <activity android:name=".AppearanceActivity" android:exported="false" />
         <activity
             android:name=".ListsActivity"
             android:exported="false" />

@@ -12,33 +12,26 @@ import androidx.appcompat.app.AppCompatActivity
 
 // Family Hub's own visual identity: forest green navigation, warm ivory pages,
 // and a soft golden highlight for the active destination.
-private val NAV = Color.rgb(39,  60, 53)
-private val NAV_ACTIVE = Color.rgb(250, 248, 242)
-private val NAV_INACTIVE = Color.rgb(220, 229, 218)
-private val NAV_TEXT = Color.rgb(42, 57, 47)
+private val NAV = Color.rgb(39, 54, 75)
+private val NAV_ACTIVE = Color.rgb(247, 246, 242)
+private val NAV_INACTIVE = Color.rgb(207, 216, 228)
+private val NAV_TEXT = Color.rgb(39, 54, 75)
 
 fun withRail(activity: AppCompatActivity, content: View, selected: String): View {
-    val compact = activity.resources.displayMetrics.widthPixels /
-        activity.resources.displayMetrics.density < 600f
     val page = LinearLayout(activity).apply {
-        orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        setBackgroundColor(Color.rgb(250, 248, 242))
+        orientation = LinearLayout.HORIZONTAL
+        setBackgroundColor(FamilyAppearance.palette(activity).canvas)
     }
-    if (compact) {
-        page.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        page.addView(bottomNavigation(activity, selected), LinearLayout.LayoutParams(-1, dpOf(activity, 68)))
-    } else {
-        page.addView(sideRail(activity, selected), LinearLayout.LayoutParams(railWidth(activity), -1))
-        page.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
-    }
+    page.addView(sideRail(activity, selected), LinearLayout.LayoutParams(railWidth(activity), -1))
+    page.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
     return page
 }
 
 fun railWidth(activity: AppCompatActivity): Int = dpOf(activity, 84)
 
-private fun activeBackground(): GradientDrawable =
+private fun activeBackground(activity: AppCompatActivity): GradientDrawable =
     GradientDrawable().apply {
-        setColor(NAV_ACTIVE)
+        setColor(FamilyAppearance.palette(activity).canvas)
         cornerRadius = 18f
     }
 
@@ -46,7 +39,7 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
     val bar = HorizontalScrollView(activity).apply {
         isHorizontalScrollBarEnabled = false
         isFillViewport = true
-        setBackgroundColor(NAV)
+        setBackgroundColor(FamilyAppearance.palette(activity).nav)
     }
     val items = LinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -60,6 +53,7 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
     }
     val destinations = listOf(
         Triple("📅", "Calendrier", "calendar"),
+        Triple("🛒", "Épicerie", "groceries"),
         Triple("✓", "Tâches", "tasks"),
         Triple("★", "Prix", "rewards"),
         Triple("🍴", "Repas", "meals"),
@@ -70,6 +64,7 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
     destinations.forEach { (icon, label, key) ->
         val target = when (key) {
             "calendar" -> MainActivity::class.java
+            "groceries" -> GroceryActivity::class.java
             "tasks" -> ChoresActivity::class.java
             "rewards" -> RewardsActivity::class.java
             "meals" -> MealsActivity::class.java
@@ -82,7 +77,7 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dpOf(activity, 2), dpOf(activity, 5), dpOf(activity, 2), dpOf(activity, 5))
-            if (active) background = activeBackground()
+            if (active) background = activeBackground(activity)
             isClickable = true
             isFocusable = true
             setOnClickListener { go(target, key) }
@@ -91,7 +86,7 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
             text = icon
             textSize = 18f
             gravity = Gravity.CENTER
-            setTextColor(if (active) NAV_TEXT else NAV_INACTIVE)
+            setTextColor(if (active) FamilyAppearance.palette(activity).ink else FamilyAppearance.palette(activity).navInactive)
         })
         item.addView(TextView(activity).apply {
             text = label
@@ -127,6 +122,9 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     railItem(activity, rail, "📅", "Calendrier", selected = selected == "calendar") {
         go(MainActivity::class.java, "calendar")
     }
+    railItem(activity, rail, "🛒", "Épicerie", selected = selected == "groceries") {
+        go(GroceryActivity::class.java, "groceries")
+    }
     railItem(activity, rail, "✓", "Tâches", selected = selected == "tasks") {
         go(ChoresActivity::class.java, "tasks")
     }
@@ -146,7 +144,7 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
         activity.startActivity(Intent(activity, SleepActivity::class.java))
     }
     railItem(activity, rail, "⚙", "Réglages", selected = selected == "settings") {
-        go(SyncActivity::class.java, "settings")
+        go(PreferencesActivity::class.java, "settings")
     }
     return rail
 }
@@ -159,12 +157,13 @@ private fun railItem(
     selected: Boolean,
     action: () -> Unit
 ) {
-    val color = if (selected) NAV_TEXT else NAV_INACTIVE
+    val palette = FamilyAppearance.palette(activity)
+    val color = if (selected) palette.ink else palette.navInactive
     val item = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         setPadding(dpOf(activity, 3), dpOf(activity, 9), dpOf(activity, 3), dpOf(activity, 9))
-        if (selected) background = activeBackground()
+        if (selected) background = activeBackground(activity)
         isClickable = true
         isFocusable = true
         setOnClickListener { action() }

@@ -16,10 +16,10 @@ import androidx.appcompat.app.AppCompatActivity
 // Custom lists (Valise, À faire, Liste de voyage...) shown as pastel columns,
 // like the Skylight "Lists" screen. Each column is one list.
 class ListsActivity : AppCompatActivity() {
-    private val ink = 0xFF29392F.toInt()
-    private val muted = 0xFF778078.toInt()
-    private val blue = 0xFFB86F52.toInt()
-    private val canvas = 0xFFFAF8F2.toInt()
+    private val ink: Int get() = FamilyAppearance.palette(this).ink
+    private val muted: Int get() = FamilyAppearance.palette(this).muted
+    private val blue: Int get() = FamilyAppearance.palette(this).accent
+    private val canvas: Int get() = FamilyAppearance.palette(this).canvas
     private val white = 0xFFFFFFFF.toInt()
     private val tints = listOf(
         0xFFFBDFC9.toInt(), // peach

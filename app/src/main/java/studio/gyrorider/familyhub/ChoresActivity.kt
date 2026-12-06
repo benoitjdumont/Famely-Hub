@@ -20,10 +20,10 @@ import androidx.appcompat.app.AppCompatActivity
 // Chore chart: one pastel column per person, tasks tick off during the week,
 // and "Nouvelle semaine" clears every tick for the next week.
 class ChoresActivity : AppCompatActivity() {
-    private val ink = 0xFF29392F.toInt()
-    private val muted = 0xFF778078.toInt()
-    private val blue = 0xFFB86F52.toInt()
-    private val canvas = 0xFFFAF8F2.toInt()
+    private val ink: Int get() = FamilyAppearance.palette(this).ink
+    private val muted: Int get() = FamilyAppearance.palette(this).muted
+    private val blue: Int get() = FamilyAppearance.palette(this).accent
+    private val canvas: Int get() = FamilyAppearance.palette(this).canvas
     private val white = 0xFFFFFFFF.toInt()
     private val palette = listOf(
         0xFFBBDDF4.toInt(), // sky

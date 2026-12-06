@@ -254,36 +254,15 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(if (narrow) 0 else dp(14), if (narrow) dp(16) else 0, 0, 0)
         }
-        val groceryHeader = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        groceryHeader.addView(sectionTitle("ÉPICERIE"), LinearLayout.LayoutParams(0, -2, 1f))
+        // Keep legacy grocery data references initialized; shopping now has its own destination.
         groceryCount = label("", 11, muted)
-        groceryHeader.addView(groceryCount)
-        side.addView(groceryHeader)
-        side.addView(space(8))
-        val groceryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val addGrocery = pill("+ Article", blue, 0xFFFFFFFF.toInt()).apply {
+        groceryList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        side.addView(infoCard("Épicerie", "Liste d'achats et planification", "Ouvrir l'épicerie").apply {
             isFocusable = true
             isClickable = true
-            setOnClickListener { showAddGroceryDialog() }
-        }
-        groceryActions.addView(addGrocery)
-        side.addView(groceryActions)
+            setOnClickListener { startActivity(Intent(this@MainActivity, GroceryActivity::class.java)) }
+        })
         side.addView(space(8))
-        groceryList = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            // Warm pastel column, like the Grocery List column in the references.
-            background = rounded(0xFFFBDFC9.toInt(), 18)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-        }
-        val groceryScroll = ScrollView(this).apply {
-            isFillViewport = false
-            addView(groceryList)
-        }
-        side.addView(groceryScroll, LinearLayout.LayoutParams(-1, dp(300)))
-        side.addView(space(10))
         side.addView(infoCard("Petites tâches", "Les missions de chacun", "Ouvrir").apply {
             isFocusable = true
             isClickable = true
