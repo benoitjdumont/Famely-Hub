@@ -177,9 +177,10 @@ class MainActivity : AppCompatActivity() {
         root.addView(space(if (narrow) 12 else 18))
 
 
-        // Wide screens: calendar and side panels side by side. Phones: stacked, scrolling.
+        // Calendar uses the full content width. The three family shortcuts sit
+        // above the weekday/date header so the week grid gets the available space.
         val content = LinearLayout(this).apply {
-            orientation = if (narrow) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            orientation = LinearLayout.VERTICAL
         }
         val calendar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val sectionHeader = LinearLayout(this).apply {
@@ -221,7 +222,40 @@ class MainActivity : AppCompatActivity() {
         if (narrow) sectionHeader.addView(weekControls)
         else sectionHeader.addView(weekControls)
         calendar.addView(sectionHeader)
-        calendar.addView(space(10))
+        calendar.addView(space(8))
+
+        // Quick access cards are placed before the weekday numbers, not beside
+        // or underneath the calendar. They scroll horizontally on narrow phones.
+        val quickLinks = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        fun addQuickLink(title: String, detail: String, action: () -> Unit) {
+            val card = infoCard(title, detail, "Ouvrir").apply {
+                isFocusable = true
+                isClickable = true
+                setOnClickListener { action() }
+            }
+            quickLinks.addView(card, LinearLayout.LayoutParams(dp(if (narrow) 142 else 156), -2).apply {
+                marginEnd = dp(8)
+            })
+        }
+        addQuickLink("Épicerie", "Liste et achats") {
+            startActivity(Intent(this@MainActivity, GroceryActivity::class.java))
+        }
+        addQuickLink("Petites tâches", "Missions de chacun") {
+            startActivity(Intent(this@MainActivity, ChoresActivity::class.java))
+        }
+        addQuickLink("Repas", "Planifier la semaine") {
+            startActivity(Intent(this@MainActivity, MealsActivity::class.java))
+        }
+        val quickLinksScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = false
+            addView(quickLinks)
+        }
+        calendar.addView(quickLinksScroll, LinearLayout.LayoutParams(-1, -2))
+        calendar.addView(space(8))
+
         // Week grid: hour labels on the left, one column per day, events placed by time.
         eventList = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         gridBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -244,37 +278,10 @@ class MainActivity : AppCompatActivity() {
         calendar.addView(personScroll, LinearLayout.LayoutParams(-1, -2))
         calendar.addView(space(10))
         calendar.addView(gridScroll, LinearLayout.LayoutParams(-1, -2))
-        if (narrow) {
-            content.addView(calendar, LinearLayout.LayoutParams(-1, -2))
-        } else {
-            content.addView(calendar, LinearLayout.LayoutParams(0, -2, 1.7f))
-        }
-
-        val side = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(if (narrow) 0 else dp(14), if (narrow) dp(16) else 0, 0, 0)
-        }
-        // Keep legacy grocery data references initialized; shopping now has its own destination.
+        // Keep legacy grocery data references initialized for older refresh helpers.
         groceryCount = label("", 11, muted)
         groceryList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        side.addView(infoCard("Épicerie", "Liste d'achats et planification", "Ouvrir l'épicerie").apply {
-            isFocusable = true
-            isClickable = true
-            setOnClickListener { startActivity(Intent(this@MainActivity, GroceryActivity::class.java)) }
-        })
-        side.addView(space(8))
-        side.addView(infoCard("Petites tâches", "Les missions de chacun", "Ouvrir").apply {
-            isFocusable = true
-            isClickable = true
-            setOnClickListener { startActivity(Intent(this@MainActivity, ChoresActivity::class.java)) }
-        })
-        side.addView(space(8))
-        side.addView(infoCard("Repas", "Planifier la semaine", "Prochainement"))
-        if (narrow) {
-            content.addView(side, LinearLayout.LayoutParams(-1, -2))
-        } else {
-            content.addView(side, LinearLayout.LayoutParams(0, -2, 1f))
-        }
+        content.addView(calendar, LinearLayout.LayoutParams(-1, -2))
         root.addView(content, LinearLayout.LayoutParams(-1, -2))
         root.addView(space(10))
         root.addView(label("Vos données restent sur cet appareil.", 12, muted))

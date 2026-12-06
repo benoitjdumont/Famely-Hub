@@ -101,10 +101,17 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
 }
 
 fun sideRail(activity: AppCompatActivity, selected: String): View {
+    // The navigation remains vertical on phones, including landscape. A scroll
+    // container keeps every destination reachable on short screens.
+    val scroll = android.widget.ScrollView(activity).apply {
+        isFillViewport = true
+        isVerticalScrollBarEnabled = false
+        setBackgroundColor(NAV)
+    }
     val rail = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(dpOf(activity, 5), dpOf(activity, 12), dpOf(activity, 5), dpOf(activity, 12))
+        gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        setPadding(dpOf(activity, 5), dpOf(activity, 8), dpOf(activity, 5), dpOf(activity, 12))
         setBackgroundColor(NAV)
     }
 
@@ -146,7 +153,8 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     railItem(activity, rail, "⚙", "Réglages", selected = selected == "settings") {
         go(PreferencesActivity::class.java, "settings")
     }
-    return rail
+    scroll.addView(rail, android.widget.ScrollView.LayoutParams(-1, -2))
+    return scroll
 }
 
 private fun railItem(
