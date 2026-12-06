@@ -4,21 +4,33 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 // Details of an offer read from the page behind a Flipp link.
-// Each field is blank unless the page states it in structured data; nothing is guessed.
-// trace lists every step of the request (redirects, status, what was found), for diagnosis.
+// A field is blank unless the page states it; nothing is guessed.
+// reason explains, in French, why nothing could be read (empty when the link simply had no offer data).
+// trace lists every step of the request, for diagnosis.
 data class FetchedOffer(
     val name: String = "",
     val price: String = "",
     val store: String = "",
     val quantity: String = "",
     val finalUrl: String = "",
+    val reason: String = "",
     val trace: List<String> = emptyList()
 ) {
     val isEmpty: Boolean get() = name.isBlank() && price.isBlank() && store.isBlank() && quantity.isBlank()
 }
 
-// Follows a shared Flipp link to its page and reads the product name, price, store and
-// quantity from the page's structured data (JSON-LD Product, or Open Graph title).
+// One HTTP response, without following redirects. Only web (http/https) pages have a body.
+data class HttpResult(val code: Int, val location: String?, val contentType: String, val body: String)
+
+// Opens one URL without following redirects. The app uses HttpURLConnection; tests use a fake.
+fun interface HttpGetter {
+    fun get(url: String): HttpResult
+}
+
+// Follows a shared Flipp link and reads the product name, price and store from the page.
+// Supported: web pages with structured data (JSON-LD Product, og:title), and Flipp's shared-item
+// pages, whose title and text hold the name, price and store. A redirect to an app or store
+// link (market://, intent://, any non-web scheme) is reported, never requested.
 object FlippOfferFetcher {
     private const val MAX_REDIRECTS = 6
     private const val TIMEOUT_MS = 8000
@@ -26,67 +38,114 @@ object FlippOfferFetcher {
 
     // True for a web link on flipp.com or one of its subdomains, such as click.flipp.com.
     fun isFlippLink(url: String): Boolean {
-        if (!url.startsWith("https://", ignoreCase = true) && !url.startsWith("http://", ignoreCase = true)) {
-            return false
-        }
+        if (!isWeb(url)) return false
         val host = try { URL(url).host.lowercase() } catch (error: Exception) { return false }
         return host == "flipp.com" || host.endsWith(".flipp.com")
     }
 
     // Called on a background thread only: it opens network connections.
-    fun fetch(link: String): FetchedOffer {
+    fun fetch(link: String): FetchedOffer = fetchWith(link, androidHttp)
+
+    fun fetchWith(link: String, http: HttpGetter): FetchedOffer {
         val trace = mutableListOf<String>()
-        if (!link.startsWith("https://", ignoreCase = true) && !link.startsWith("http://", ignoreCase = true)) {
-            return FetchedOffer(finalUrl = link, trace = listOf("Lien non web, pas de requête : $link"))
+        trace += "Lien reçu : $link"
+        if (!isWeb(link)) {
+            return FetchedOffer(
+                finalUrl = link,
+                reason = "Le lien n'est pas une adresse web : impossible de lire l'offre.",
+                trace = trace
+            )
         }
         return try {
-            resolve(link, trace)
+            resolve(link, http, trace)
         } catch (error: Exception) {
             trace += "Erreur réseau : ${error.javaClass.simpleName} ${error.message.orEmpty()}".trim()
-            FetchedOffer(finalUrl = link, trace = trace)
+            FetchedOffer(
+                finalUrl = link,
+                reason = "Le lien Flipp n'a pas pu être ouvert (erreur réseau). Saisis les informations.",
+                trace = trace
+            )
         }
     }
 
-    private fun resolve(link: String, trace: MutableList<String>): FetchedOffer {
+    private fun resolve(link: String, http: HttpGetter, trace: MutableList<String>): FetchedOffer {
         var current = link
-        trace += "Lien reçu : $current"
         for (hop in 0..MAX_REDIRECTS) {
-            val connection = open(current)
-            val code = connection.responseCode
-            trace += "HTTP $code pour $current"
-            if (code in 300..399 && hop < MAX_REDIRECTS) {
-                val location = connection.getHeaderField("Location")
-                connection.disconnect()
-                if (location.isNullOrBlank()) {
-                    trace += "Redirection sans en-tête Location : arrêt"
-                    return FetchedOffer(finalUrl = current, trace = trace)
+            val result = http.get(current)
+            trace += "HTTP ${result.code} pour $current"
+            if (result.code in 300..399) {
+                val location = result.location?.trim().orEmpty()
+                if (location.isEmpty()) {
+                    trace += "Redirection sans adresse Location."
+                    return FetchedOffer(
+                        finalUrl = current,
+                        reason = "Flipp a redirigé sans adresse. Saisis les informations.",
+                        trace = trace
+                    )
                 }
-                current = URL(URL(current), location).toString()
-                trace += "  → Location : $current"
+                val next = resolveLocation(current, location)
+                if (next == null) {
+                    // Android app or store link: the offer is not on a web page this app can read.
+                    trace += "Redirection vers une adresse non web (${schemeOf(location)}) : $location, non suivie."
+                    return FetchedOffer(
+                        finalUrl = current,
+                        reason = "Flipp renvoie vers son application ou le Play Store, pas vers une page web de l'offre. Impossible de lire le nom, le prix ni le magasin. Saisis les informations.",
+                        trace = trace
+                    )
+                }
+                trace += "  → Location : $next"
+                current = next
+                if (hop == MAX_REDIRECTS) break
                 continue
             }
-            if (code !in 200..299) {
-                connection.disconnect()
-                trace += "Statut non réussi : aucune donnée lue"
-                return FetchedOffer(finalUrl = current, trace = trace)
+            if (result.code !in 200..299) {
+                trace += "Statut ${result.code} : aucune donnée lue."
+                return FetchedOffer(
+                    finalUrl = current,
+                    reason = "Le lien Flipp n'est pas accessible (erreur ${result.code}). Saisis les informations.",
+                    trace = trace
+                )
             }
-            val contentType = connection.contentType.orEmpty()
-            val body = readBody(connection)
-            connection.disconnect()
-            trace += "Page finale : $current ($contentType, ${body.length} caractères)"
-            val found = extract(body)
-            val jsonLdCount = Regex("application/ld\\+json", RegexOption.IGNORE_CASE).findAll(body).count()
-            trace += "Données structurées JSON-LD : $jsonLdCount ; og:title : " +
-                (metaContent(body, "og:title").ifBlank { "absent" })
-            trace += "Texte visible (début) : " + visibleText(body).take(240)
-            return found.copy(finalUrl = current, trace = trace)
+            trace += "Page finale : $current (${result.contentType}, ${result.body.length} caractères)"
+            val jsonLdCount = Regex("application/ld\\+json", RegexOption.IGNORE_CASE).findAll(result.body).count()
+            trace += "JSON-LD : $jsonLdCount ; og:title : " + metaContent(result.body, "og:title").ifBlank { "absent" }
+            trace += "Titre : " + titleOf(result.body).ifBlank { "absent" }
+            trace += "Texte visible (début) : " + visibleText(result.body).take(240)
+            val found = extract(result.body)
+            val withSource = found.copy(finalUrl = current, trace = trace)
+            return if (found.isEmpty) {
+                withSource.copy(reason = "La page du lien ne contient pas les détails de l'offre. Saisis les informations.")
+            } else {
+                withSource
+            }
         }
-        trace += "Trop de redirections (plus de $MAX_REDIRECTS)"
-        return FetchedOffer(finalUrl = current, trace = trace)
+        trace += "Trop de redirections (plus de $MAX_REDIRECTS)."
+        return FetchedOffer(
+            finalUrl = current,
+            reason = "Trop de redirections Flipp. Saisis les informations.",
+            trace = trace
+        )
     }
 
-    private fun open(url: String): HttpURLConnection =
-        (URL(url).openConnection() as HttpURLConnection).apply {
+    // The absolute web address a redirect points to, or null for any non-web scheme (market://, intent://...).
+    fun resolveLocation(base: String, location: String): String? {
+        if (schemeOf(location) != null) return if (isWeb(location)) location else null
+        return try {
+            URL(URL(base), location).toString().takeIf { isWeb(it) }
+        } catch (error: Exception) {
+            null
+        }
+    }
+
+    // "market", "intent", "https"... or null when the text has no scheme.
+    fun schemeOf(location: String): String? =
+        Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):").find(location.trim())?.groupValues?.get(1)?.lowercase()
+
+    private fun isWeb(url: String): Boolean =
+        url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
+
+    private val androidHttp = HttpGetter { url ->
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
@@ -94,6 +153,16 @@ object FlippOfferFetcher {
             setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) FamilyHub")
             setRequestProperty("Accept", "text/html,application/xhtml+xml")
         }
+        try {
+            val code = connection.responseCode
+            val location = connection.getHeaderField("Location")
+            val contentType = connection.contentType.orEmpty()
+            val body = if (code in 200..299) readBody(connection) else ""
+            HttpResult(code, location, contentType, body)
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     private fun readBody(connection: HttpURLConnection): String =
         connection.inputStream.use { stream ->
@@ -107,7 +176,7 @@ object FlippOfferFetcher {
             String(buffer, 0, total, Charsets.UTF_8)
         }
 
-    // Reads structured data from a page. Pure function: used by the app and by the unit tests.
+    // Reads offer data from a page. Pure function: used by the app and by the unit tests.
     fun extract(html: String): FetchedOffer {
         val jsonLd = Regex(
             "<script[^>]*application/ld\\+json[^>]*>(.*?)</script>",
@@ -125,9 +194,33 @@ object FlippOfferFetcher {
             price = priceOf(jsonString(offers, "price"))
             store = jsonString(offers.substringAfter("\"seller\"", ""), "name")
         }
-        if (name.isBlank()) {
-            name = metaContent(html, "og:title")
+        if (name.isBlank()) name = metaContent(html, "og:title")
+
+        // Flipp's shared-item page: "Shared from Flipp: <produit> - <marchand>" in the title.
+        var merchant = ""
+        if (name.isBlank() || FlippShareParser.isGenericText(name)) {
+            val fromTitle = Regex("^\\s*Shared from Flipp:\\s*(.+?)\\s+-\\s+(.+?)\\s*$")
+                .find(decodeEntities(titleOf(html)))
+            if (fromTitle != null) {
+                name = fromTitle.groupValues[1]
+                merchant = fromTitle.groupValues[2].replace(Regex("\\s+(Canada|CA|US|USA)$"), "").trim()
+            }
         }
+        val text = visibleText(html)
+        if (price.isBlank() && name.isNotBlank()) {
+            // The price that follows the product name in the page text.
+            val at = text.indexOf(decodeEntities(name), ignoreCase = true)
+            if (at >= 0) {
+                val after = text.substring(at, minOf(text.length, at + 300))
+                Regex("\\$\\s?(\\d{1,4}[.,]\\d{2})").find(after)?.let { price = priceOf(it.groupValues[1]) }
+            }
+        }
+        if (store.isBlank()) {
+            store = Regex("une offre de\\s+([^!.,]+?)\\s+sur Flipp", RegexOption.IGNORE_CASE)
+                .find(text)?.groupValues?.get(1).orEmpty()
+        }
+        if (store.isBlank()) store = merchant
+
         name = decodeEntities(name).trim()
         if (name.isBlank() || FlippShareParser.isGenericText(name)) name = ""
         store = decodeEntities(store).trim()
@@ -140,12 +233,16 @@ object FlippOfferFetcher {
         )
     }
 
+    private fun titleOf(html: String): String =
+        Regex("<title[^>]*>(.*?)</title>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+            .find(html)?.groupValues?.get(1)?.trim().orEmpty()
+
     // Visible text of a page: scripts, styles and tags removed, spaces collapsed.
-    fun visibleText(html: String): String = html
-        .replace(Regex("(?is)<(script|style)[^>]*>.*?</\\1>"), " ")
-        .replace(Regex("<[^>]+>"), " ")
-        .replace(Regex("\\s+"), " ")
-        .trim()
+    fun visibleText(html: String): String = decodeEntities(
+        html
+            .replace(Regex("(?is)<(script|style)[^>]*>.*?</\\1>"), " ")
+            .replace(Regex("<[^>]+>"), " ")
+    ).replace(Regex("\\s+"), " ").trim()
 
     private fun jsonString(source: String, key: String): String =
         Regex("\"$key\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").find(source)
@@ -176,4 +273,5 @@ object FlippOfferFetcher {
         .replace("&#x27;", "'")
         .replace("&lt;", "<")
         .replace("&gt;", ">")
+        .replace("&nbsp;", " ")
 }

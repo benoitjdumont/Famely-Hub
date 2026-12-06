@@ -908,10 +908,10 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     val shown = dialogRef?.isShowing == true
                     if (!shown) return@runOnUiThread
-                    if (found == null) {
-                        status.text = "Le lien Flipp n'a pas pu être ouvert. Saisis les informations."
-                    } else if (found.isEmpty) {
-                        status.text = "La page du lien ne contient pas les détails de l'offre. Saisis les informations."
+                    if (found.isEmpty) {
+                        status.text = found.reason.ifBlank {
+                            "Impossible de lire les détails de l'offre. Saisis les informations."
+                        }
                     } else {
                         if (name.text.isBlank() && found.name.isNotBlank()) name.setText(found.name)
                         if (price.text.isBlank() && found.price.isNotBlank()) price.setText(found.price)
@@ -919,7 +919,7 @@ class MainActivity : AppCompatActivity() {
                         if (quantity.text.isBlank() && found.quantity.isNotBlank()) quantity.setText(found.quantity)
                         status.text = "Détails trouvés sur la page de l'offre. Vérifie-les avant d'ajouter."
                     }
-                    val trace = found?.trace?.joinToString("\n").orEmpty()
+                    val trace = found.trace.joinToString("\n")
                     android.util.Log.d("FamilyHubFlipp", trace)
                     diagnosticBox.text = "Diagnostic\n$diagnostic\n--- Lecture du lien ---\n$trace"
                 }
