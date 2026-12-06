@@ -13,7 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 // Family Hub's own visual identity: forest green navigation, warm ivory pages,
 // and a soft golden highlight for the active destination.
 private val NAV = Color.rgb(39,  60, 53)
-private val NAV_ACTIVE = Color.rgb(235, 196, 126)
+private val NAV_ACTIVE = Color.rgb(250, 248, 242)
 private val NAV_INACTIVE = Color.rgb(220, 229, 218)
 private val NAV_TEXT = Color.rgb(42, 57, 47)
 
