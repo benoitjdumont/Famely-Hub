@@ -69,7 +69,7 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
         val item = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dpOf(activity, 10), dpOf(activity, 5), dpOf(activity, 10), dpOf(activity, 5))
+            setPadding(dpOf(activity, 2), dpOf(activity, 5), dpOf(activity, 2), dpOf(activity, 5))
             isClickable = true
             isFocusable = true
             setOnClickListener { go(target, key) }
@@ -82,7 +82,7 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
         })
         item.addView(TextView(activity).apply {
             text = label
-            textSize = 9f
+            textSize = 8f
             gravity = Gravity.CENTER
             setTextColor(if (selected == key) INK else MUTED)
         })
