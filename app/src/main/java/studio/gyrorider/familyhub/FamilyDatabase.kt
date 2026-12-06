@@ -113,6 +113,27 @@ class FamilyDatabase(context: Context) :
         ) != -1L
     }
 
+    // Every saved capture on this phone: its file path, when it was added, and its grocery item's uid.
+    fun captureRows(): List<CaptureRow> {
+        val rows = mutableListOf<CaptureRow>()
+        readableDatabase.query("grocery_captures", arrayOf("grocery_uid", "path", "added_at"), null, null, null, null, null)
+            .use { cursor ->
+                while (cursor.moveToNext()) {
+                    rows += CaptureRow(cursor.getString(0), cursor.getString(1), cursor.getLong(2))
+                }
+            }
+        return rows
+    }
+
+    // True while a grocery item with this uid is still in the list.
+    fun hasGrocery(uid: String): Boolean =
+        readableDatabase.query("groceries", arrayOf("id"), "uid = ?", arrayOf(uid), null, null, null)
+            .use { cursor -> cursor.moveToFirst() }
+
+    fun deleteCapture(path: String) {
+        writableDatabase.delete("grocery_captures", "path = ?", arrayOf(path))
+    }
+
     // The file path of the capture of one grocery item, or null when it has none on this phone.
     fun captureFor(groceryUid: String): String? {
         if (groceryUid.isBlank()) return null

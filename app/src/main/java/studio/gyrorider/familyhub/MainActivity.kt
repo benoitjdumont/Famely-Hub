@@ -1019,6 +1019,7 @@ class MainActivity : AppCompatActivity() {
                     val path = CaptureStore.saveFromUri(this, capture)
                     if (groceryUid != null && path != null) {
                         database.saveCapture(groceryUid, path, System.currentTimeMillis())
+                        CaptureStore.enforceLimit(database)
                     }
                 }
 

@@ -7,6 +7,9 @@ import android.net.Uri
 import java.io.File
 import java.io.FileOutputStream
 
+// One saved capture as recorded in the database.
+data class CaptureRow(val groceryUid: String, val path: String, val addedAt: Long)
+
 // Keeps a copy of a shared screenshot in this app's private folder, reduced in size.
 // The original stays wherever the other app keeps it.
 object CaptureStore {
@@ -39,6 +42,23 @@ object CaptureStore {
             file.absolutePath
         } catch (error: Exception) {
             null
+        }
+    }
+
+    // Deletes the oldest captures whose article is no longer in the list, until the folder fits the limit.
+    // Captures of articles still in the list are kept, even over the limit.
+    fun enforceLimit(database: FamilyDatabase) {
+        val files = database.captureRows().map { row ->
+            CaptureFile(
+                path = row.path,
+                sizeBytes = File(row.path).length(),
+                addedAt = row.addedAt,
+                inUse = database.hasGrocery(row.groceryUid)
+            )
+        }
+        CapturePolicy.removalsToFitLimit(files).files.forEach { file ->
+            File(file.path).delete()
+            database.deleteCapture(file.path)
         }
     }
 
