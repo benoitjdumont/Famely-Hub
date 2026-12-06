@@ -158,40 +158,23 @@ class MainActivity : AppCompatActivity() {
     private fun buildDashboard(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(20), dp(24), dp(20))
+            val horizontalPadding = if (narrow) 12 else 24
+            val verticalPadding = if (narrow) 12 else 20
+            setPadding(dp(horizontalPadding), dp(verticalPadding), dp(horizontalPadding), dp(verticalPadding))
             setBackgroundColor(canvas)
         }
 
         val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         heading.addView(label("FAMILY HUB", 12, blue, true))
-        heading.addView(label("Notre semaine", 30, ink, true))
+        heading.addView(label("Notre semaine", if (narrow) 25 else 30, ink, true))
         heading.addView(label("Toute la famille, au même endroit", 14, muted))
-        header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
-        val listsButton = pill("Listes", 0xFFFFFFFF.toInt(), ink).apply {
-            isFocusable = true
-            isClickable = true
-            setOnClickListener { startActivity(Intent(this@MainActivity, ListsActivity::class.java)) }
-        }
-        header.addView(listsButton)
-        header.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        header.addView(pill("Synchro", 0xFFFFFFFF.toInt(), ink).apply {
-            isFocusable = true
-            isClickable = true
-            setOnClickListener { startActivity(Intent(this@MainActivity, SyncActivity::class.java)) }
-        })
-        header.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        val add = pill("+ Ajouter", blue, 0xFFFFFFFF.toInt()).apply {
-            isFocusable = true
-            isClickable = true
-            setOnClickListener { showAddEventDialog() }
-        }
-        header.addView(add)
+        header.addView(heading)
         root.addView(header)
-        root.addView(space(18))
+        root.addView(space(if (narrow) 12 else 18))
 
 
         // Wide screens: calendar and side panels side by side. Phones: stacked, scrolling.
@@ -203,9 +186,14 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        sectionHeader.addView(sectionTitle("ÉVÉNEMENTS"), LinearLayout.LayoutParams(0, -2, 1f))
-        eventCount = label("", 12, muted)
+        sectionHeader.addView(sectionTitle("CALENDRIER"), LinearLayout.LayoutParams(0, -2, 1f))
+        eventCount = label("", 11, muted)
         sectionHeader.addView(eventCount)
+        sectionHeader.addView(pill("+ Ajouter", blue, 0xFFFFFFFF.toInt()).apply {
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { showAddEventDialog() }
+        })
         sectionHeader.addView(pill("◀", 0xFFFFFFFF.toInt(), ink).apply {
             isFocusable = true
             isClickable = true
@@ -306,14 +294,8 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(canvas)
             addView(root)
         }
-        // Left rail with one tab per part of the app, like the Skylight menu.
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(canvas)
-        }
-        page.addView(sideRail(this, "calendar"), LinearLayout.LayoutParams(dp(76), -1))
-        page.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
-        return page
+        // The shared navigation becomes a bottom bar on phones and a left rail on wide screens.
+        return withRail(this, scroll, "calendar")
     }
 
     // Phones and other narrow screens are under 600 dp wide.
