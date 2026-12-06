@@ -52,4 +52,6 @@ dependencies {
     implementation("androidx.security:security-crypto:1.0.0")
     // On-device text recognition for Magic Import: no account, no network needed.
     implementation("com.google.mlkit:text-recognition:16.0.1")
+
+    testImplementation("junit:junit:4.13.2")
 }
