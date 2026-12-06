@@ -1,28 +1,32 @@
 package studio.gyrorider.familyhub
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
-// The left tab bar, shared by every screen so it stays in the same place.
-// Tapping a tab replaces the current screen; the calendar is always the root.
-private val INK = 0xFF1E1E1E.toInt()
-private val MUTED = 0xFF7A7A7A.toInt()
-private val WHITE = 0xFFFFFFFF.toInt()
+// Family Hub's own visual identity: forest green navigation, warm ivory pages,
+// and a soft golden highlight for the active destination.
+private val NAV = Color.rgb(39,  60, 53)
+private val NAV_ACTIVE = Color.rgb(235, 196, 126)
+private val NAV_INACTIVE = Color.rgb(220, 229, 218)
+private val NAV_TEXT = Color.rgb(42, 57, 47)
 
-// Puts the tab bar beside a screen's content.
 fun withRail(activity: AppCompatActivity, content: View, selected: String): View {
     val compact = activity.resources.displayMetrics.widthPixels /
         activity.resources.displayMetrics.density < 600f
     val page = LinearLayout(activity).apply {
         orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        setBackgroundColor(Color.rgb(250, 248, 242))
     }
     if (compact) {
         page.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        page.addView(bottomNavigation(activity, selected), LinearLayout.LayoutParams(-1, dpOf(activity, 62)))
+        page.addView(bottomNavigation(activity, selected), LinearLayout.LayoutParams(-1, dpOf(activity, 68)))
     } else {
         page.addView(sideRail(activity, selected), LinearLayout.LayoutParams(railWidth(activity), -1))
         page.addView(content, LinearLayout.LayoutParams(0, -1, 1f))
@@ -30,17 +34,24 @@ fun withRail(activity: AppCompatActivity, content: View, selected: String): View
     return page
 }
 
-fun railWidth(activity: AppCompatActivity): Int = dpOf(activity, 76)
+fun railWidth(activity: AppCompatActivity): Int = dpOf(activity, 84)
+
+private fun activeBackground(): GradientDrawable =
+    GradientDrawable().apply {
+        setColor(NAV_ACTIVE)
+        cornerRadius = 18f
+    }
 
 private fun bottomNavigation(activity: AppCompatActivity, selected: String): View {
-    val bar = android.widget.HorizontalScrollView(activity).apply {
+    val bar = HorizontalScrollView(activity).apply {
         isHorizontalScrollBarEnabled = false
         isFillViewport = true
-        setBackgroundColor(WHITE)
+        setBackgroundColor(NAV)
     }
     val items = LinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        setPadding(dpOf(activity, 5), dpOf(activity, 5), dpOf(activity, 5), dpOf(activity, 5))
     }
     fun go(target: Class<*>, key: String) {
         if (key == selected) return
@@ -66,10 +77,12 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
             "lists" -> ListsActivity::class.java
             else -> SyncActivity::class.java
         }
+        val active = selected == key
         val item = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dpOf(activity, 2), dpOf(activity, 5), dpOf(activity, 2), dpOf(activity, 5))
+            if (active) background = activeBackground()
             isClickable = true
             isFocusable = true
             setOnClickListener { go(target, key) }
@@ -78,13 +91,13 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
             text = icon
             textSize = 18f
             gravity = Gravity.CENTER
-            setTextColor(if (selected == key) INK else MUTED)
+            setTextColor(if (active) NAV_TEXT else NAV_INACTIVE)
         })
         item.addView(TextView(activity).apply {
             text = label
             textSize = 8f
             gravity = Gravity.CENTER
-            setTextColor(if (selected == key) INK else MUTED)
+            setTextColor(if (active) NAV_TEXT else NAV_INACTIVE)
         })
         items.addView(item, LinearLayout.LayoutParams(0, -1, 1f))
     }
@@ -96,24 +109,21 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     val rail = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(0, dpOf(activity, 16), 0, dpOf(activity, 16))
-        setBackgroundColor(WHITE)
+        setPadding(dpOf(activity, 5), dpOf(activity, 12), dpOf(activity, 5), dpOf(activity, 12))
+        setBackgroundColor(NAV)
     }
 
     fun go(target: Class<*>, key: String, replace: Boolean = true) {
         if (key == selected) return
         if (target == MainActivity::class.java) {
-            // The calendar is the root screen, so leaving to it just closes this one.
             activity.finish()
             return
         }
         activity.startActivity(Intent(activity, target))
-        // Keep the stack short: a tab from another tab replaces it.
-        // A full-screen view (such as Veille) is opened on top, so tapping it goes back.
         if (replace && activity !is MainActivity) activity.finish()
     }
 
-    railItem(activity, rail, "S", "", selected = false) { }
+    railItem(activity, rail, "FH", "FAMILY HUB", selected = false) { }
     railItem(activity, rail, "📅", "Calendrier", selected = selected == "calendar") {
         go(MainActivity::class.java, "calendar")
     }
@@ -149,28 +159,31 @@ private fun railItem(
     selected: Boolean,
     action: () -> Unit
 ) {
-    val color = if (selected) INK else MUTED
+    val color = if (selected) NAV_TEXT else NAV_INACTIVE
     val item = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        setPadding(dpOf(activity, 4), dpOf(activity, 10), dpOf(activity, 4), dpOf(activity, 10))
+        setPadding(dpOf(activity, 3), dpOf(activity, 9), dpOf(activity, 3), dpOf(activity, 9))
+        if (selected) background = activeBackground()
         isClickable = true
         isFocusable = true
         setOnClickListener { action() }
     }
     item.addView(TextView(activity).apply {
         text = icon
-        textSize = 20f
+        textSize = if (icon == "FH") 16f else 20f
         gravity = Gravity.CENTER
         setTextColor(color)
     })
     item.addView(TextView(activity).apply {
         text = label
-        textSize = 10f
+        textSize = if (icon == "FH") 8f else 10f
         gravity = Gravity.CENTER
         setTextColor(color)
     })
-    parent.addView(item, LinearLayout.LayoutParams(-1, -2))
+    parent.addView(item, LinearLayout.LayoutParams(-1, -2).apply {
+        bottomMargin = dpOf(activity, 3)
+    })
 }
 
 private fun dpOf(activity: AppCompatActivity, value: Int): Int =
