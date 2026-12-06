@@ -33,7 +33,12 @@ fun railWidth(activity: AppCompatActivity): Int = dpOf(activity, 84)
 private fun activeBackground(activity: AppCompatActivity): GradientDrawable =
     GradientDrawable().apply {
         setColor(FamilyAppearance.palette(activity).canvas)
-        cornerRadius = 18f
+        // The right edge stays square and touches the content surface:
+        // no navy strip is visible between the selected tab and the page.
+        cornerRadii = floatArrayOf(
+            18f, 18f, 0f, 0f,
+            0f, 0f, 18f, 18f
+        )
     }
 
 private fun bottomNavigation(activity: AppCompatActivity, selected: String): View {
@@ -112,7 +117,8 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     val rail = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        setPadding(dpOf(activity, 5), dpOf(activity, 8), dpOf(activity, 5), dpOf(activity, 12))
+        // Keep the selected tab flush with the content edge.
+        setPadding(dpOf(activity, 5), dpOf(activity, 8), 0, dpOf(activity, 12))
         setBackgroundColor(NAV)
     }
 
@@ -123,7 +129,11 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
             return
         }
         activity.startActivity(Intent(activity, target))
-        if (replace && activity !is MainActivity) activity.finish()
+        activity.overridePendingTransition(0, 0)
+        if (replace && activity !is MainActivity) {
+            activity.finish()
+            activity.overridePendingTransition(0, 0)
+        }
     }
 
     rail.addView(ImageView(activity).apply {
@@ -156,6 +166,7 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     }
     railItem(activity, rail, "☾", "Veille", selected = false) {
         activity.startActivity(Intent(activity, SleepActivity::class.java))
+        activity.overridePendingTransition(0, 0)
     }
     railItem(activity, rail, "⚙", "Réglages", selected = selected == "settings") {
         go(PreferencesActivity::class.java, "settings")
