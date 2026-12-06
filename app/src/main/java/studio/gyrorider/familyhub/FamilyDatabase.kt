@@ -40,7 +40,7 @@ data class Meal(val date: String, val slot: String, val title: String)
 // Every synced table has a uid (stable across devices) and updated_at (milliseconds).
 // Deleted rows leave a tombstone, so a deletion is not undone by another device.
 class FamilyDatabase(context: Context) :
-    SQLiteOpenHelper(context, "family_hub.db", null, 14) {
+    SQLiteOpenHelper(context, "family_hub.db", null, 15) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -64,6 +64,7 @@ class FamilyDatabase(context: Context) :
         createMealsTable(db)
         createPhotosTable(db)
         createExternalTable(db)
+        createCapturesTable(db)
         val samples = listOf(
             listOf("08:15", "École", "Départ de la maison", "Léa"),
             listOf("15:30", "Soccer", "Terrain municipal", "Alex"),
@@ -80,6 +81,39 @@ class FamilyDatabase(context: Context) :
             }
             db.insert("events", null, values)
         }
+    }
+
+    // Local only: the screenshot of an offer stays on this phone and is not part of the sync.
+    // Keyed by the grocery item's uid, so a capture is found again after a sync.
+    private fun createCapturesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS grocery_captures (
+                grocery_uid TEXT PRIMARY KEY,
+                path TEXT NOT NULL,
+                added_at INTEGER NOT NULL DEFAULT 0
+            )""".trimIndent()
+        )
+    }
+
+    // Saves or replaces the capture of one grocery item. Returns false if the write failed.
+    fun saveCapture(groceryUid: String, path: String, addedAt: Long): Boolean {
+        if (groceryUid.isBlank() || path.isBlank()) return false
+        val values = ContentValues().apply {
+            put("grocery_uid", groceryUid)
+            put("path", path)
+            put("added_at", addedAt)
+        }
+        return writableDatabase.insertWithOnConflict(
+            "grocery_captures", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        ) != -1L
+    }
+
+    // The file path of the capture of one grocery item, or null when it has none on this phone.
+    fun captureFor(groceryUid: String): String? {
+        if (groceryUid.isBlank()) return null
+        return readableDatabase.query(
+            "grocery_captures", arrayOf("path"), "grocery_uid = ?", arrayOf(groceryUid), null, null, null
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
     }
 
     private fun createGroceriesTable(db: SQLiteDatabase) {
@@ -204,6 +238,7 @@ class FamilyDatabase(context: Context) :
         if (oldVersion < 12) createMealsTable(db)
         if (oldVersion < 13) createPhotosTable(db)
         if (oldVersion < 14) createExternalTable(db)
+        if (oldVersion < 15) createCapturesTable(db)
         if (oldVersion in 1..6) {
             addColumnIfMissing(db, "events", "event_date", "TEXT NOT NULL DEFAULT ''")
         }
