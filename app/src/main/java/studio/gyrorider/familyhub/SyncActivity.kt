@@ -55,6 +55,7 @@ class SyncActivity : AppCompatActivity() {
     }
 
     private fun buildScreen(): View {
+        val section = intent.getStringExtra("section") ?: "all"
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(if (resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f) 12 else 24), dp(20), dp(if (resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f) 12 else 24), dp(20))
@@ -92,8 +93,7 @@ class SyncActivity : AppCompatActivity() {
         hostCard.addView(space(12))
         hostCard.addView(codeLabel)
         hostCard.addView(addressLabel)
-        root.addView(hostCard)
-        root.addView(space(14))
+        if (section == "all" || section == "sync") { root.addView(hostCard); root.addView(space(14)) }
 
         // Client card.
         val clientCard = card()
@@ -119,8 +119,7 @@ class SyncActivity : AppCompatActivity() {
                 syncWithHost(address.text.toString().trim(), code.text.toString().trim())
             }
         })
-        root.addView(clientCard)
-        root.addView(space(14))
+        if (section == "all" || section == "sync") { root.addView(clientCard); root.addView(space(14)) }
 
         // Magic Import: events read from a photo or pasted text, entirely on this phone.
         val magicCard = card()
@@ -135,8 +134,7 @@ class SyncActivity : AppCompatActivity() {
                 startActivity(android.content.Intent(this@SyncActivity, MagicImportActivity::class.java))
             }
         })
-        root.addView(magicCard)
-        root.addView(space(14))
+        if (section == "all" || section == "import") { root.addView(magicCard); root.addView(space(14)) }
 
         // Weather: the city the forecast is for. Kept on this device only.
         val weatherCard = card()
@@ -167,8 +165,7 @@ class SyncActivity : AppCompatActivity() {
         })
         weatherCard.addView(space(8))
         weatherCard.addView(weatherStatus)
-        root.addView(weatherCard)
-        root.addView(space(14))
+        if (section == "all" || section == "calendar") { root.addView(weatherCard); root.addView(space(14)) }
 
         // Read-only calendars: optional. The family pastes each calendar's iCal link once.
         val calendarCard = card()
@@ -222,8 +219,7 @@ class SyncActivity : AppCompatActivity() {
             "Les calendriers se relisent aussi tout seuls environ toutes les 6 heures, à l'ouverture du calendrier. Un lien vide retire cet agenda.",
             12, muted
         ))
-        root.addView(calendarCard)
-        root.addView(space(14))
+        if (section == "all" || section == "calendar") { root.addView(calendarCard); root.addView(space(14)) }
 
         status = label("", 14, muted)
         root.addView(status)
