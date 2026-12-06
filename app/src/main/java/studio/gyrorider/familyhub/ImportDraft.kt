@@ -21,6 +21,14 @@ data class DraftItem(
         price = price.ifBlank { found.price }
     )
 
+    // Same as fillBlankFrom, from another draft (for example a screenshot reading).
+    fun fillBlankWith(other: DraftItem): DraftItem = copy(
+        name = name.ifBlank { other.name },
+        quantity = quantity.ifBlank { other.quantity },
+        store = store.ifBlank { other.store },
+        price = price.ifBlank { other.price }
+    )
+
     // When the store is unknown and the link is a known grocery site, the store is read from the site's name.
     // A store already known (from the page or the share) is kept.
     fun withStoreFromSite(): DraftItem {

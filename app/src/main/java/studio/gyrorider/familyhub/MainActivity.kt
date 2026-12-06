@@ -957,6 +957,47 @@ class MainActivity : AppCompatActivity() {
                 }
             }.start()
         }
+        // A shared screenshot is read on this phone. Found values only fill empty fields; nothing is added by itself.
+        if (capture != null) {
+            status.text = "Lecture de la capture…"
+            ScreenshotReader.read(this, capture) { lines ->
+                if (dialogRef?.isShowing != true) return@read
+                val found = OcrOfferParser.candidates(lines)
+                fun applyDraft(draft: DraftItem) {
+                    val current = DraftItem(
+                        name = name.text.toString(),
+                        quantity = quantity.text.toString(),
+                        store = store.text.toString(),
+                        price = price.text.toString()
+                    )
+                    val merged = current.fillBlankWith(draft)
+                    if (merged.name != current.name) name.setText(merged.name)
+                    if (merged.price != current.price) price.setText(merged.price)
+                    if (merged.store != current.store) store.setText(merged.store)
+                    if (merged.quantity != current.quantity) quantity.setText(merged.quantity)
+                    status.text = "Lecture de la capture : vérifie les informations avant d'ajouter."
+                }
+                when {
+                    found.isEmpty() -> {
+                        status.text = "Aucun prix lisible dans la capture. Saisis les informations."
+                    }
+                    found.size == 1 -> applyDraft(found.single().draft)
+                    else -> {
+                        val labels = found.map { candidate ->
+                            listOf(candidate.draft.name, candidate.draft.price)
+                                .filter { it.isNotBlank() }
+                                .joinToString(" · ")
+                                .ifBlank { "Offre sans texte lisible" }
+                        }.toTypedArray()
+                        AlertDialog.Builder(this)
+                            .setTitle("Plusieurs offres dans la capture")
+                            .setItems(labels) { _, which -> applyDraft(found[which].draft) }
+                            .setNegativeButton("Annuler", null)
+                            .show()
+                    }
+                }
+            }
+        }
         val dialog = AlertDialog.Builder(this)
             .setTitle(if (sharedContent.isBlank()) "Ajouter à l'épicerie" else "Importer dans l'épicerie")
             .setView(form)

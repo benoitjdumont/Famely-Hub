@@ -59,6 +59,17 @@ class ImportDraftTest {
     }
 
     @Test
+    fun fillBlankWithKeepsTypedValuesAndFillsOnlyBlanks() {
+        val typed = DraftItem(name = "Mon nom", price = "")
+        val read = DraftItem(name = "Doritos", price = "3,49 $", store = "IGA", quantity = "235 g", source = ImportSource.SCREENSHOT)
+        val filled = typed.fillBlankWith(read)
+        assertEquals("Mon nom", filled.name)
+        assertEquals("3,49 $", filled.price)
+        assertEquals("IGA", filled.store)
+        assertEquals("235 g", filled.quantity)
+    }
+
+    @Test
     fun fillBlankFromInventsNothing() {
         val draft = DraftItem(name = "Pain")
         val filled = draft.fillBlankFrom(FetchedOffer())
