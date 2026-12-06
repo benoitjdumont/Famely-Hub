@@ -881,7 +881,7 @@ class MainActivity : AppCompatActivity() {
         // Debug builds only: the diagnostic text can be copied and sent for analysis.
         val isDebugBuild = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val diagnosticBox = TextView(this).apply {
-            text = "Diagnostic (en attente de la page Flipp…)\n$diagnostic"
+            text = "Diagnostic\n$diagnostic"
             textSize = 10f
             setTextColor(muted)
             typeface = Typeface.MONOSPACE
