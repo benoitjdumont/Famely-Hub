@@ -95,6 +95,11 @@ class FamilyDatabase(context: Context) :
         )
     }
 
+    // The uid of a grocery row, which stays the same across devices. Null if the row does not exist.
+    fun groceryUid(id: Long): String? =
+        readableDatabase.query("groceries", arrayOf("uid"), "id = ?", arrayOf(id.toString()), null, null, null)
+            .use { cursor -> if (cursor.moveToFirst()) cursor.getString(0).takeIf { it.isNotBlank() } else null }
+
     // Saves or replaces the capture of one grocery item. Returns false if the write failed.
     fun saveCapture(groceryUid: String, path: String, addedAt: Long): Boolean {
         if (groceryUid.isBlank() || path.isBlank()) return false

@@ -2,6 +2,7 @@ package studio.gyrorider.familyhub
 
 import android.app.AlertDialog
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -37,6 +38,8 @@ class MainActivity : AppCompatActivity() {
         const val IDLE_MILLIS = 5 * 60 * 1000L
     }
     private val idleHandler = Handler(Looper.getMainLooper())
+    // The screenshot of a shared offer, handed to the grocery form that is about to open.
+    private var pendingCapture: Uri? = null
     private val screensaver = Runnable {
         if (::database.isInitialized && database.getPhotoUris().isNotEmpty()) {
             startActivity(Intent(this, SlideshowActivity::class.java))
@@ -75,8 +78,19 @@ class MainActivity : AppCompatActivity() {
         val received = mutableListOf<String>()
         fun addReceived(value: CharSequence?) {
             val text = value?.toString()?.trim().orEmpty()
+            // Addresses of files (a shared screenshot) are not offer text: they must never become a name.
+            if (text.startsWith("content://", true) || text.startsWith("file://", true)) return
             if (text.isNotBlank() && text !in received) received += text
         }
+
+        // A shared image (screenshot) is kept as a source of the article, not read as text.
+        val isImage = incoming.type?.startsWith("image/") == true
+        val capture: Uri? = if (isImage) {
+            runCatching {
+                @Suppress("DEPRECATION")
+                incoming.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            }.getOrNull()
+        } else null
 
         val subject = runCatching {
             incoming.getCharSequenceExtra(Intent.EXTRA_SUBJECT)
@@ -117,6 +131,7 @@ class MainActivity : AppCompatActivity() {
             ImportInput.SharedText(subject = subject?.toString(), texts = received, dataUrl = incoming.dataString)
         ).withStoreFromSite()
         val hasText = received.isNotEmpty()
+        pendingCapture = capture
         showAddGroceryDialog(
             draft = draft,
             sharedContent = if (hasText) received.joinToString("\n") else "",
@@ -844,6 +859,9 @@ class MainActivity : AppCompatActivity() {
         sharedContent: String = "",
         diagnostic: String = ""
     ) {
+        // Taken once, so a later form does not reuse this screenshot.
+        val capture = pendingCapture
+        pendingCapture = null
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), 0)
@@ -993,6 +1011,15 @@ class MainActivity : AppCompatActivity() {
                 if (savedId <= 0L) {
                     Toast.makeText(this, "L'article n'a pas été enregistré. Réessaie.", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
+                }
+
+                // The screenshot is kept as the source of the article, on this phone only.
+                if (capture != null) {
+                    val groceryUid = database.groceryUid(savedId)
+                    val path = CaptureStore.saveFromUri(this, capture)
+                    if (groceryUid != null && path != null) {
+                        database.saveCapture(groceryUid, path, System.currentTimeMillis())
+                    }
                 }
 
                 val confirmed = runCatching {
