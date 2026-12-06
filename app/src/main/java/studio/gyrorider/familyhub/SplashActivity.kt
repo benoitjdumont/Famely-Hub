@@ -47,7 +47,7 @@ class SplashActivity : AppCompatActivity() {
         val title = TextView(this).apply {
             text = getString(R.string.app_name)
             textSize = 24f
-            setTextColor(Color.rgb(45, 111, 145))
+            setTextColor(Color.rgb(184, 111, 82))
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.CENTER
             setPadding(0, dp(18), 0, 0)
