@@ -2,7 +2,7 @@ name: Android build
 
 on:
   push:
-    branches: [development]
+    branches: [development, feature/multilingual-fr-en-es]
   pull_request:
     branches: [development]
   workflow_dispatch:
