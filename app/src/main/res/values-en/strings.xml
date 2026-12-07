@@ -360,4 +360,6 @@ Add your first item.</string>
     <string name="zone_selected">Area selected. Tap “Read this area”.</string>
     <string name="calendar_events_read">%1$s: %2$d event(s) read.</string>
     <string name="calendar_link_error">%1$s: could not read the link (%2$s).</string>
+    <string name="invalid_web_link">This is not a valid web link.</string>
+    <string name="calendar_http_error">HTTP error %1$d</string>
 </resources>
