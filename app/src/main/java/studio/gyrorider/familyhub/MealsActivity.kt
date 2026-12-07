@@ -24,10 +24,10 @@ class MealsActivity : AppCompatActivity() {
     private val white = 0xFFFFFFFF.toInt()
     private val today = 0xFFB86F52.toInt()
 
-    private val slots = listOf("breakfast" to "Petit-déjeuner", "lunch" to "Midi", "dinner" to "Souper")
+    private val slots get() = listOf("breakfast" to getString(R.string.loc_breakfast), "lunch" to getString(R.string.loc_lunch), "dinner" to getString(R.string.loc_dinner))
     private val keyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val dayFormat = SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
-    private val rangeFormat = SimpleDateFormat("d MMM", Locale.FRENCH)
+    private val dayFormat get() = SimpleDateFormat("EEEE d MMMM", Locale.getDefault())
+    private val rangeFormat get() = SimpleDateFormat("d MMM", Locale.getDefault())
 
     private lateinit var database: FamilyDatabase
     private var weekOffset = 0
@@ -67,8 +67,8 @@ class MealsActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(if (resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f) 12 else 24), dp(20), dp(if (resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f) 12 else 24), dp(20))
         }
-        root.addView(label("REPAS", 12, muted, true))
-        root.addView(label("Repas de la semaine", 24, ink, true))
+        root.addView(label(getString(R.string.loc_meals_heading), 12, muted, true))
+        root.addView(label(getString(R.string.loc_meals_title), 24, ink, true))
         root.addView(space(12))
 
         val nav = LinearLayout(this).apply {
@@ -83,7 +83,7 @@ class MealsActivity : AppCompatActivity() {
             setTextColor(ink)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        nav.addView(pill("Auj.", white, ink) { weekOffset = 0; refresh() })
+        nav.addView(pill(getString(R.string.loc_today_short), white, ink) { weekOffset = 0; refresh() })
         nav.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
         nav.addView(pill("▶", white, ink) { weekOffset++; refresh() })
         root.addView(nav)
@@ -118,7 +118,7 @@ class MealsActivity : AppCompatActivity() {
                 row.addView(label(slotLabel, 12, muted, true), LinearLayout.LayoutParams(dp(104), -2))
                 row.addView(
                     label(
-                        if (title.isEmpty()) "+ Ajouter" else title,
+                        if (title.isEmpty()) getString(R.string.loc_add) else title,
                         15,
                         if (title.isEmpty()) muted else ink
                     ),
@@ -139,7 +139,7 @@ class MealsActivity : AppCompatActivity() {
 
     private fun editMeal(dayName: String, date: String, slot: String, slotLabel: String, current: String) {
         val input = EditText(this).apply {
-            hint = "Ex. pâtes au pesto"
+            hint = getString(R.string.loc_meal_hint)
             setText(current)
             setSingleLine(true)
             setSelection(current.length)
@@ -151,13 +151,13 @@ class MealsActivity : AppCompatActivity() {
         }
         AlertDialog.Builder(this)
             .setTitle("$slotLabel, $dayName")
-            .setMessage("Laisse vide pour retirer ce repas.")
+            .setMessage(getString(R.string.loc_empty_removes_meal))
             .setView(holder)
-            .setPositiveButton("Enregistrer") { _, _ ->
+            .setPositiveButton(getString(R.string.loc_save)) { _, _ ->
                 database.setMeal(date, slot, input.text.toString())
                 refresh()
             }
-            .setNegativeButton("Annuler", null)
+            .setNegativeButton(getString(R.string.loc_cancel), null)
             .show()
     }
 
