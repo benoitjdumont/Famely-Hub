@@ -372,4 +372,20 @@ Añade tu primer artículo.</string>
     <string name="celebrate_chore">🎉 ¡Bien hecho, %1$s!
 ⭐ +1</string>
     <string name="address_separator"> o </string>
+    <string name="diag_extra">extra %1$s (%2$s) = %3$s</string>
+    <string name="diag_clip_items">elementos clipData=%1$d</string>
+    <string name="diag_clip_item">clip[%1$d] texto=%2$s uri=%3$s</string>
+    <string name="diag_received">Texto recibido (%1$d): %2$s</string>
+    <string name="diag_analysis">Análisis: nombre=\'%1$s\' precio=\'%2$s\' tienda=\'%3$s\' cantidad=\'%4$s\' enlace=\'%5$s\'</string>
+    <string name="flipp_trace_received">Enlace recibido: %1$s</string>
+    <string name="flipp_trace_network">Error de red: %1$s %2$s</string>
+    <string name="flipp_trace_no_location">Redirección sin dirección Location.</string>
+    <string name="flipp_trace_non_web">Redirección a una dirección no web (%1$s): %2$s, no seguida.</string>
+    <string name="flipp_trace_location">  → Location: %1$s</string>
+    <string name="flipp_trace_status">Estado %1$d: no se leyeron datos.</string>
+    <string name="flipp_trace_final">Página final: %1$s (%2$s, %3$d caracteres)</string>
+    <string name="flipp_trace_jsonld">JSON-LD: %1$d; og:title: %2$s</string>
+    <string name="flipp_trace_title">Título: %1$s</string>
+    <string name="flipp_trace_visible">Texto visible (inicio): %1$s</string>
+    <string name="flipp_trace_redirects">Demasiadas redirecciones (más de %1$d).</string>
 </resources>
