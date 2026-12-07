@@ -58,14 +58,14 @@ class ListsActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        heading.addView(label("LISTES", 12, blue, true))
-        heading.addView(label("Listes de la famille", 26, ink, true))
+        heading.addView(label(getString(R.string.loc_lists_heading), 12, blue, true))
+        heading.addView(label(getString(R.string.loc_lists_title), 26, ink, true))
         header.addView(heading)
-        actions.addView(pill("Retour", white, ink).apply {
+        actions.addView(pill(getString(R.string.loc_back), white, ink).apply {
             setOnClickListener { finish() }
         })
         actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        actions.addView(pill("+ Liste", blue, white).apply {
+        actions.addView(pill(getString(R.string.loc_new_list), blue, white).apply {
             setOnClickListener { showAddListDialog() }
         })
         header.addView(HorizontalScrollView(this).apply { addView(actions) })
@@ -86,7 +86,7 @@ class ListsActivity : AppCompatActivity() {
         columns.removeAllViews()
         val lists = database.getLists()
         if (lists.isEmpty()) {
-            columns.addView(label("Aucune liste pour le moment.\nTouchez + Liste pour commencer.", 14, muted))
+            columns.addView(label(getString(R.string.loc_no_lists), 14, muted))
             return
         }
         val itemsByList = database.getListItems().groupBy { it.listId }
@@ -111,10 +111,10 @@ class ListsActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setOnLongClickListener {
                 AlertDialog.Builder(this@ListsActivity)
-                    .setTitle("Supprimer la liste ?")
+                    .setTitle(getString(R.string.loc_delete_list_question))
                     .setMessage(list.name)
-                    .setNegativeButton("Annuler", null)
-                    .setPositiveButton("Supprimer") { _, _ ->
+                    .setNegativeButton(getString(R.string.loc_cancel), null)
+                    .setPositiveButton(getString(R.string.loc_delete)) { _, _ ->
                         database.deleteList(list.id)
                         refresh()
                     }
@@ -130,7 +130,7 @@ class ListsActivity : AppCompatActivity() {
 
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         if (items.isEmpty()) {
-            body.addView(label("Vide. Touchez Ajouter.", 12, muted))
+            body.addView(label(getString(R.string.loc_list_empty), 12, muted))
         }
         items.forEach { item -> body.addView(itemRow(item)) }
         val scroll = ScrollView(this).apply {
@@ -139,7 +139,7 @@ class ListsActivity : AppCompatActivity() {
         }
         column.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         column.addView(space(8))
-        column.addView(pill("+ Ajouter", white, blue).apply {
+        column.addView(pill(getString(R.string.loc_add), white, blue).apply {
             setOnClickListener { showAddItemDialog(list.id, list.name) }
         }, LinearLayout.LayoutParams(-2, -2))
         return column
@@ -165,10 +165,10 @@ class ListsActivity : AppCompatActivity() {
         row.addView(check, LinearLayout.LayoutParams(0, -2, 1f))
         row.setOnLongClickListener {
             AlertDialog.Builder(this@ListsActivity)
-                .setTitle("Retirer cet élément ?")
+                .setTitle(getString(R.string.loc_remove_list_item_question))
                 .setMessage(item.name)
-                .setNegativeButton("Annuler", null)
-                .setPositiveButton("Retirer") { _, _ ->
+                .setNegativeButton(getString(R.string.loc_cancel), null)
+                .setPositiveButton(getString(R.string.loc_remove)) { _, _ ->
                     database.deleteListItem(item.id)
                     refresh()
                 }
@@ -183,15 +183,15 @@ class ListsActivity : AppCompatActivity() {
 
     private fun showAddListDialog() {
         val input = EditText(this).apply {
-            hint = "Nom de la liste (ex. Valise)"
+            hint = getString(R.string.loc_list_name_hint)
             setSingleLine(true)
             setPadding(dp(20), dp(8), dp(20), dp(8))
         }
         AlertDialog.Builder(this)
-            .setTitle("Nouvelle liste")
+            .setTitle(getString(R.string.loc_new_list_title))
             .setView(input)
-            .setNegativeButton("Annuler", null)
-            .setPositiveButton("Enregistrer") { _, _ ->
+            .setNegativeButton(getString(R.string.loc_cancel), null)
+            .setPositiveButton(getString(R.string.loc_save)) { _, _ ->
                 val name = input.text.toString().trim()
                 if (name.isNotEmpty()) {
                     database.addList(name)
@@ -203,15 +203,15 @@ class ListsActivity : AppCompatActivity() {
 
     private fun showAddItemDialog(listId: Long, listName: String) {
         val input = EditText(this).apply {
-            hint = "Élément à ajouter"
+            hint = getString(R.string.loc_item_to_add)
             setSingleLine(true)
             setPadding(dp(20), dp(8), dp(20), dp(8))
         }
         AlertDialog.Builder(this)
             .setTitle(listName)
             .setView(input)
-            .setNegativeButton("Annuler", null)
-            .setPositiveButton("Ajouter") { _, _ ->
+            .setNegativeButton(getString(R.string.loc_cancel), null)
+            .setPositiveButton(getString(R.string.loc_add)) { _, _ ->
                 val name = input.text.toString().trim()
                 if (name.isNotEmpty()) {
                     database.addListItem(listId, name)
