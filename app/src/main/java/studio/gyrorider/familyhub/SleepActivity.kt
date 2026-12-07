@@ -21,7 +21,8 @@ import java.util.Locale
 class SleepActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val hourFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-    private val appLocale get() = if (Build.VERSION.SDK_INT >= 24) resources.configuration.locales[0] else @Suppress("DEPRECATION") resources.configuration.locale
+    @Suppress("DEPRECATION")
+    private val appLocale get() = if (Build.VERSION.SDK_INT >= 24) resources.configuration.locales[0] else resources.configuration.locale
     private val dateFormat get() = SimpleDateFormat("EEEE d MMMM", appLocale)
     private lateinit var clock: TextView
     private lateinit var dateLabel: TextView
