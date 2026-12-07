@@ -58,14 +58,14 @@ private fun bottomNavigation(activity: AppCompatActivity, selected: String): Vie
         if (activity !is MainActivity) activity.finish()
     }
     val destinations = listOf(
-        Triple("📅", "Calendrier", "calendar"),
-        Triple("🛒", "Épicerie", "groceries"),
-        Triple("✓", "Tâches", "tasks"),
-        Triple("★", "Prix", "rewards"),
-        Triple("🍴", "Repas", "meals"),
-        Triple("🖼", "Photos", "photos"),
-        Triple("☰", "Listes", "lists"),
-        Triple("⚙", "Réglages", "settings")
+        Triple("📅", activity.getString(R.string.loc_nav_calendar), "calendar"),
+        Triple("🛒", activity.getString(R.string.loc_nav_groceries), "groceries"),
+        Triple("✓", activity.getString(R.string.loc_nav_chores), "tasks"),
+        Triple("★", activity.getString(R.string.loc_nav_rewards), "rewards"),
+        Triple("🍴", activity.getString(R.string.loc_nav_meals), "meals"),
+        Triple("🖼", activity.getString(R.string.loc_nav_photos), "photos"),
+        Triple("☰", activity.getString(R.string.loc_nav_lists), "lists"),
+        Triple("⚙", activity.getString(R.string.loc_nav_settings), "settings")
     )
     destinations.forEach { (icon, label, key) ->
         val target = when (key) {
@@ -143,32 +143,32 @@ fun sideRail(activity: AppCompatActivity, selected: String): View {
     }, LinearLayout.LayoutParams(dpOf(activity, 46), dpOf(activity, 46)).apply {
         bottomMargin = dpOf(activity, 8)
     })
-    railItem(activity, rail, "📅", "Calendrier", selected = selected == "calendar") {
+    railItem(activity, rail, "📅", activity.getString(R.string.loc_nav_calendar), selected = selected == "calendar") {
         go(MainActivity::class.java, "calendar")
     }
-    railItem(activity, rail, "🛒", "Épicerie", selected = selected == "groceries") {
+    railItem(activity, rail, "🛒", activity.getString(R.string.loc_nav_groceries), selected = selected == "groceries") {
         go(GroceryActivity::class.java, "groceries")
     }
-    railItem(activity, rail, "✓", "Tâches", selected = selected == "tasks") {
+    railItem(activity, rail, "✓", activity.getString(R.string.loc_nav_chores), selected = selected == "tasks") {
         go(ChoresActivity::class.java, "tasks")
     }
-    railItem(activity, rail, "★", "Récompenses", selected = selected == "rewards") {
+    railItem(activity, rail, "★", activity.getString(R.string.loc_nav_rewards), selected = selected == "rewards") {
         go(RewardsActivity::class.java, "rewards")
     }
-    railItem(activity, rail, "🍴", "Repas", selected = selected == "meals") {
+    railItem(activity, rail, "🍴", activity.getString(R.string.loc_nav_meals), selected = selected == "meals") {
         go(MealsActivity::class.java, "meals")
     }
-    railItem(activity, rail, "🖼", "Photos", selected = selected == "photos") {
+    railItem(activity, rail, "🖼", activity.getString(R.string.loc_nav_photos), selected = selected == "photos") {
         go(PhotosActivity::class.java, "photos")
     }
-    railItem(activity, rail, "☰", "Listes", selected = selected == "lists") {
+    railItem(activity, rail, "☰", activity.getString(R.string.loc_nav_lists), selected = selected == "lists") {
         go(ListsActivity::class.java, "lists")
     }
-    railItem(activity, rail, "☾", "Veille", selected = false) {
+    railItem(activity, rail, "☾", activity.getString(R.string.loc_nav_sleep), selected = false) {
         activity.startActivity(Intent(activity, SleepActivity::class.java))
         activity.overridePendingTransition(0, 0)
     }
-    railItem(activity, rail, "⚙", "Réglages", selected = selected == "settings") {
+    railItem(activity, rail, "⚙", activity.getString(R.string.loc_nav_settings), selected = selected == "settings") {
         go(PreferencesActivity::class.java, "settings")
     }
     scroll.addView(rail)
