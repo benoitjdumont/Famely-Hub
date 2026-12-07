@@ -53,23 +53,19 @@ class FlippHelpActivity : AppCompatActivity() {
             background = GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(18).toFloat() }
         }
         card.addView(label(
-            "Le partage direct depuis Flipp ne transmet que le texte « Découvrez cette offre… » et un lien. Le nom, le prix et le magasin n'y figurent pas.",
+            getString(R.string.flipp_share_limit),
             14, p.muted
         ))
         card.addView(space(12))
         card.addView(label(getString(R.string.flipp_steps_title), 15, p.ink, true))
         card.addView(space(6))
         card.addView(label(
-            "1. Ouvre l'offre dans Flipp et touche « Voir l'article ».\n" +
-                "2. Dans le navigateur, ouvre la page du produit (par exemple walmart.ca).\n" +
-                "3. Partage cette page vers Family Hub.\n" +
-                "4. Vérifie le nom, le magasin et la quantité, puis saisis le prix, qui n'est pas transmis.\n" +
-                "5. Touche « Ajouter ».",
+            getString(R.string.flipp_steps),
             14, p.ink
         ))
         card.addView(space(12))
         card.addView(label(
-            "Le magasin est rempli automatiquement pour les sites Maxi, Walmart, IGA, Metro, Super C, Provigo et Costco. Rien n'est ajouté sans ta confirmation ; les champs vides restent à remplir.",
+            getString(R.string.flipp_autofill),
             13, p.muted
         ))
         root.addView(card)
