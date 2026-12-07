@@ -1076,7 +1076,7 @@ class MainActivity : AppCompatActivity() {
                 } catch (error: Exception) {
                     Toast.makeText(
                         this,
-                        getString(R.string.main_db_save_error,error.localizedMessage ?: getString(R.string.main_database_error)),
+                        getString(R.string.main_db_save_error,error.localizedMessage ?: getString(R.string.generic_error)),
                         Toast.LENGTH_LONG
                     ).show()
                     return@setOnClickListener
