@@ -63,22 +63,22 @@ class PhotosActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(if (resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f) 12 else 24), dp(20), dp(if (resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f) 12 else 24), dp(20))
         }
-        root.addView(label("PHOTOS", 12, muted, true))
-        root.addView(label("Photos du diaporama", 24, ink, true))
+        root.addView(label(getString(R.string.loc_photos_heading), 12, muted, true))
+        root.addView(label(getString(R.string.loc_photos_title), 24, ink, true))
         root.addView(label(
-            "Le diaporama s'affiche quand le calendrier reste inactif quelques minutes.",
+            getString(R.string.loc_slideshow_description),
             13, muted
         ))
         root.addView(space(14))
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(pill("Ajouter des photos", blue, white) {
+        actions.addView(pill(getString(R.string.loc_add_photos), blue, white) {
             picker.launch(arrayOf("image/*"))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        actions.addView(pill("Lancer", white, ink) {
+        actions.addView(pill(getString(R.string.loc_start_slideshow), white, ink) {
             if (photos.isEmpty()) {
-                Toast.makeText(this, "Ajoute d'abord des photos.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.loc_add_photos_first), Toast.LENGTH_SHORT).show()
             } else {
                 startActivity(Intent(this, SlideshowActivity::class.java))
             }
@@ -87,7 +87,7 @@ class PhotosActivity : AppCompatActivity() {
         root.addView(space(16))
 
         if (photos.isEmpty()) {
-            root.addView(label("Aucune photo pour l'instant.", 14, muted))
+            root.addView(label(getString(R.string.loc_no_photos), 14, muted))
         } else {
             photos.chunked(3).forEach { row ->
                 val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -103,7 +103,7 @@ class PhotosActivity : AppCompatActivity() {
                 root.addView(line)
             }
             root.addView(space(8))
-            root.addView(label("Touche une photo pour la retirer du diaporama.", 12, muted))
+            root.addView(label(getString(R.string.loc_tap_remove_photo), 12, muted))
         }
 
         return ScrollView(this).apply {
@@ -124,13 +124,13 @@ class PhotosActivity : AppCompatActivity() {
 
     private fun confirmRemove(uri: String) {
         AlertDialog.Builder(this)
-            .setTitle("Retirer cette photo ?")
-            .setMessage("Elle sera retirée du diaporama. Elle reste dans ta galerie.")
-            .setPositiveButton("Retirer") { _, _ ->
+            .setTitle(getString(R.string.loc_remove_photo_question))
+            .setMessage(getString(R.string.loc_photo_remove_message))
+            .setPositiveButton(getString(R.string.loc_remove)) { _, _ ->
                 database.removePhoto(uri)
                 refresh()
             }
-            .setNegativeButton("Annuler", null)
+            .setNegativeButton(getString(R.string.loc_cancel), null)
             .show()
     }
 
