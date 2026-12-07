@@ -62,24 +62,24 @@ class ChoresActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        heading.addView(label("PETITES TÂCHES", 12, blue, true))
-        heading.addView(label("Tableau des tâches", 26, ink, true))
+        heading.addView(label(getString(R.string.loc_chores_heading), 12, blue, true))
+        heading.addView(label(getString(R.string.loc_chores_title), 26, ink, true))
         progress = label("", 13, muted)
         heading.addView(progress)
         header.addView(heading)
-        actions.addView(pill("Retour", white, ink).apply {
+        actions.addView(pill(getString(R.string.loc_back), white, ink).apply {
             setOnClickListener { finish() }
         })
         actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        actions.addView(pill("Nouvelle semaine", white, ink).apply {
+        actions.addView(pill(getString(R.string.loc_new_week), white, ink).apply {
             setOnClickListener {
                 database.resetChores()
-                Toast.makeText(this@ChoresActivity, "Tout est à refaire.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ChoresActivity, getString(R.string.loc_week_reset), Toast.LENGTH_SHORT).show()
                 refresh()
             }
         })
         actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-        actions.addView(pill("+ Tâche", blue, white).apply {
+        actions.addView(pill(getString(R.string.loc_add_chore), blue, white).apply {
             setOnClickListener { showAddChoreDialog() }
         })
         header.addView(HorizontalScrollView(this).apply { addView(actions) })
@@ -100,13 +100,13 @@ class ChoresActivity : AppCompatActivity() {
         columns.removeAllViews()
         val chores = database.getChores()
         val done = chores.count { it.done }
-        progress.text = if (chores.isEmpty()) "" else "$done / ${chores.size} faites cette semaine"
+        progress.text = if (chores.isEmpty()) "" else getString(R.string.loc_chores_progress,done,chores.size)
         if (chores.isEmpty()) {
-            columns.addView(label("Aucune tâche pour le moment.\nTouchez + Tâche pour commencer.", 14, muted))
+            columns.addView(label(getString(R.string.loc_no_chores), 14, muted))
             return
         }
         // A blank person means "Famille" (shared chores), shown as its own column.
-        val byPerson = chores.groupBy { it.person.ifBlank { "Famille" } }
+        val byPerson = chores.groupBy { it.person.ifBlank { getString(R.string.loc_family) } }
         byPerson.forEach { (person, items) ->
             val params = LinearLayout.LayoutParams(dp(250), -1)
             params.rightMargin = dp(12)
@@ -157,7 +157,7 @@ class ChoresActivity : AppCompatActivity() {
                 database.setChoreDone(chore.id, checked)
                 database.addStar(chore.person, if (checked) 1 else -1)
                 if (checked) {
-                    celebrate(chore.person.ifBlank { "toute la famille" })
+                    celebrate(chore.person.ifBlank { getString(R.string.loc_whole_family) })
                 }
                 refresh()
             }
@@ -165,10 +165,10 @@ class ChoresActivity : AppCompatActivity() {
         row.addView(check, LinearLayout.LayoutParams(0, -2, 1f))
         row.setOnLongClickListener {
             AlertDialog.Builder(this@ChoresActivity)
-                .setTitle("Retirer cette tâche ?")
+                .setTitle(getString(R.string.loc_remove_chore_question))
                 .setMessage(chore.title)
                 .setNegativeButton("Annuler", null)
-                .setPositiveButton("Retirer") { _, _ ->
+                .setPositiveButton(getString(R.string.loc_remove)) { _, _ ->
                     database.deleteChore(chore.id)
                     refresh()
                 }
@@ -199,25 +199,25 @@ class ChoresActivity : AppCompatActivity() {
             setPadding(dp(20), dp(8), dp(20), 0)
         }
         val person = EditText(this).apply {
-            hint = "Personne (vide = toute la famille)"
+            hint = getString(R.string.loc_person_hint)
             setSingleLine(true)
         }
         val title = EditText(this).apply {
-            hint = "Tâche (ex. Sortir les poubelles)"
+            hint = getString(R.string.loc_chore_hint)
             setSingleLine(true)
         }
         form.addView(person)
         form.addView(title)
         // The day this task belongs to. Without a date it shows on today's column.
         var chosenDate = ""
-        form.addView(pill("Jour : aujourd'hui (touchez pour changer)", 0xFFF0F0EE.toInt(), ink).apply {
+        form.addView(pill(getString(R.string.loc_today_change_day), 0xFFF0F0EE.toInt(), ink).apply {
             setOnClickListener {
                 val now = java.util.Calendar.getInstance()
                 android.app.DatePickerDialog(
                     this@ChoresActivity,
                     { _, year, month, day ->
                         chosenDate = String.format(java.util.Locale.US, "%04d-%02d-%02d", year, month + 1, day)
-                        text = "Jour : $chosenDate"
+                        text = getString(R.string.loc_chosen_day,chosenDate)
                     },
                     now.get(java.util.Calendar.YEAR),
                     now.get(java.util.Calendar.MONTH),
@@ -226,10 +226,10 @@ class ChoresActivity : AppCompatActivity() {
             }
         })
         AlertDialog.Builder(this)
-            .setTitle("Nouvelle tâche")
+            .setTitle(getString(R.string.loc_new_chore_title))
             .setView(form)
             .setNegativeButton("Annuler", null)
-            .setPositiveButton("Enregistrer") { _, _ ->
+            .setPositiveButton(getString(R.string.loc_save)) { _, _ ->
                 val taskName = title.text.toString().trim()
                 if (taskName.isNotEmpty()) {
                     database.addChore(person.text.toString().trim(), taskName, chosenDate)
