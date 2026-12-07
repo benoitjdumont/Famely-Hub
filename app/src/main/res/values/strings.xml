@@ -371,4 +371,5 @@ Ajoutez votre premier article.</string>
     <string name="flipp_reason_too_many_redirects">Trop de redirections Flipp. Saisis les informations.</string>
     <string name="celebrate_chore">🎉 Bravo %1$s !
 ⭐ +1</string>
+    <string name="address_separator"> ou </string>
 </resources>
