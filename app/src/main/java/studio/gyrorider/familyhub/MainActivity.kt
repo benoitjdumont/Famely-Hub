@@ -798,7 +798,7 @@ class MainActivity : AppCompatActivity() {
                     .setTitle(getString(R.string.delete_event_question))
                     .setMessage(event.title)
                     .setNegativeButton(getString(R.string.loc_cancel), null)
-                    .setPositiveButton("Supprimer") { _, _ ->
+                    .setPositiveButton(getString(R.string.loc_delete)) { _, _ ->
                         database.deleteEvent(event.id)
                         refreshEvents()
                     }
@@ -1035,7 +1035,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(if (sharedContent.isBlank() && capture == null) getString(R.string.main_add_to_grocery) else getString(R.string.main_smart_import))
             .setView(form)
             .setNegativeButton(getString(R.string.loc_cancel), null)
-            .setPositiveButton("Ajouter", null)
+            .setPositiveButton(getString(R.string.loc_add), null)
             .create()
         dialogRef = dialog
         dialog.setOnShowListener {
@@ -1168,7 +1168,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(getString(R.string.new_event))
             .setView(form)
             .setNegativeButton(getString(R.string.loc_cancel), null)
-            .setPositiveButton("Enregistrer", null)
+            .setPositiveButton(getString(R.string.loc_save), null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -1237,7 +1237,7 @@ class MainActivity : AppCompatActivity() {
                     .setTitle(getString(R.string.delete_event_question))
                     .setMessage(event.title)
                     .setNegativeButton(getString(R.string.loc_cancel), null)
-                    .setPositiveButton("Supprimer") { _, _ ->
+                    .setPositiveButton(getString(R.string.loc_delete)) { _, _ ->
                         database.deleteEvent(event.id)
                         refreshEvents()
                     }
