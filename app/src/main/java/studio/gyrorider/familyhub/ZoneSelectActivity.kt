@@ -35,17 +35,17 @@ class ZoneSelectActivity : AppCompatActivity() {
             setBackgroundColor(p.canvas)
         }
         hint = TextView(this).apply {
-            text = "Trace un rectangle autour de l'offre à importer."
+            text = getString(R.string.zone_instruction)
             textSize = 14f
             setTextColor(p.ink)
         }
         picture = PictureView(this)
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        buttons.addView(pill("Annuler", 0xFFFFFFFF.toInt(), p.ink).apply {
+        buttons.addView(pill(getString(R.string.zone_cancel), 0xFFFFFFFF.toInt(), p.ink).apply {
             setOnClickListener { setResult(RESULT_CANCELED); finish() }
         })
         buttons.addView(space(10, horizontal = true))
-        buttons.addView(pill("Lire cette zone", p.accent, 0xFFFFFFFF.toInt()).apply {
+        buttons.addView(pill(getString(R.string.zone_read), p.accent, 0xFFFFFFFF.toInt()).apply {
             setOnClickListener { confirmZone() }
         })
         root.addView(hint)
@@ -60,7 +60,7 @@ class ZoneSelectActivity : AppCompatActivity() {
             val loaded = uri?.let { ScreenshotReader.decodeReduced(applicationContext, it) }
             runOnUiThread {
                 bitmap = loaded
-                if (loaded == null) hint.text = "Image introuvable."
+                if (loaded == null) hint.text = getString(R.string.zone_image_not_found)
                 picture.invalidate()
             }
         }.start()
@@ -69,7 +69,7 @@ class ZoneSelectActivity : AppCompatActivity() {
     private fun confirmZone() {
         val chosen = zone
         if (chosen == null) {
-            hint.text = "Trace d'abord un rectangle plus grand autour de l'offre."
+            hint.text = getString(R.string.zone_draw_larger)
             return
         }
         setResult(RESULT_OK, intent.putExtra("left", chosen.left).putExtra("top", chosen.top)
@@ -127,9 +127,9 @@ class ZoneSelectActivity : AppCompatActivity() {
                         startX, startY, endX, endY, image.width, image.height, width, height
                     )
                     hint.text = if (zone == null) {
-                        "Trace un rectangle plus grand autour de l'offre."
+                        getString(R.string.zone_draw_larger)
                     } else {
-                        "Zone choisie. Touche « Lire cette zone »."
+                        getString(R.string.zone_selected)
                     }
                 }
             }
