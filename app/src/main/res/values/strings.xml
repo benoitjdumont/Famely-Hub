@@ -3,4 +3,10 @@
     <string name="app_name">Family Hub</string>
     <string name="dashboard_title">Notre semaine</string>
     <string name="dashboard_subtitle">Toute la famille, au même endroit</string>
+    <string name="language_title">Langue</string>
+    <string name="language_description">Choisis la langue de Family Hub.</string>
+    <string name="language_french">Français</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_restart_note">Le changement de langue est appliqué automatiquement.</string>
 </resources>
