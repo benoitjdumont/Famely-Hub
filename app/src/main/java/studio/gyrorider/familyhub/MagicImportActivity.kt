@@ -61,7 +61,7 @@ class MagicImportActivity : AppCompatActivity() {
         root.addView(label(getString(R.string.magic_heading), 12, blue, true))
         root.addView(label(getString(R.string.magic_title), 24, ink, true))
         root.addView(label(
-            "Repère les dates et les heures dans une photo ou un texte. Tu coches ce qui s'ajoute. Tout se fait sur ce téléphone : rien ne part vers un service extérieur.",
+            getString(R.string.magic_intro),
             13, muted
         ))
         root.addView(space(14))
@@ -69,7 +69,7 @@ class MagicImportActivity : AppCompatActivity() {
         val photoCard = card()
         photoCard.addView(label(getString(R.string.magic_from_photo), 16, ink, true))
         photoCard.addView(label(
-            "Une circulaire, une affiche ou une liste. Une photo nette et bien droite donne les meilleurs résultats.",
+            getString(R.string.magic_photo_desc),
             13, muted
         ))
         photoCard.addView(space(10))
@@ -80,7 +80,7 @@ class MagicImportActivity : AppCompatActivity() {
         val textCard = card()
         textCard.addView(label(getString(R.string.magic_from_text), 16, ink, true))
         textCard.addView(label(
-            "Copie le texte d'un courriel ou d'un PDF et colle-le ici. Chaque ligne qui contient une date devient un événement, par exemple « Spectacle 3 décembre 18h30 ».",
+            getString(R.string.magic_text_desc),
             13, muted
         ))
         textCard.addView(space(10))
@@ -130,10 +130,10 @@ class MagicImportActivity : AppCompatActivity() {
         ticked.clear()
         found = MagicParser.candidates(source)
         if (found.isEmpty()) {
-            status.text = "Aucun événement repéré. Vérifie que la date est écrite, par exemple « 3 décembre » ou « 3/12»."
+            status.text = getString(R.string.no_events_found)
             return
         }
-        status.text = "${found.size} événement(s) repéré(s). Coche ceux à ajouter ; ils sont tous cochés au départ."
+        status.text = getString(R.string.events_found,found.size)
         found.forEachIndexed { index, candidate ->
             ticked[index] = true
             val span = if (candidate.end.isEmpty()) candidate.time else "${candidate.time} - ${candidate.end}"
@@ -165,7 +165,7 @@ class MagicImportActivity : AppCompatActivity() {
         status.text = if (added == 0) {
             getString(R.string.nothing_checked)
         } else {
-            "$added événement(s) ajouté(s) au calendrier."
+            getString(R.string.events_added,added)
         }
     }
 
