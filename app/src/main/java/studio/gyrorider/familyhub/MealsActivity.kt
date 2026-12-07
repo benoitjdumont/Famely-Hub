@@ -3,6 +3,7 @@ package studio.gyrorider.familyhub
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -26,8 +27,9 @@ class MealsActivity : AppCompatActivity() {
 
     private val slots get() = listOf("breakfast" to getString(R.string.loc_breakfast), "lunch" to getString(R.string.loc_lunch), "dinner" to getString(R.string.loc_dinner))
     private val keyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val dayFormat get() = SimpleDateFormat("EEEE d MMMM", Locale.getDefault())
-    private val rangeFormat get() = SimpleDateFormat("d MMM", Locale.getDefault())
+    private val appLocale get() = if (Build.VERSION.SDK_INT >= 24) resources.configuration.locales[0] else @Suppress("DEPRECATION") resources.configuration.locale
+    private val dayFormat get() = SimpleDateFormat("EEEE d MMMM", appLocale)
+    private val rangeFormat get() = SimpleDateFormat("d MMM", appLocale)
 
     private lateinit var database: FamilyDatabase
     private var weekOffset = 0
