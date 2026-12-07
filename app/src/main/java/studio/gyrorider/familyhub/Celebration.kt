@@ -43,7 +43,7 @@ fun celebrateChore(activity: AppCompatActivity, person: String) {
             .start()
     }
     val message = TextView(activity).apply {
-        text = "🎉 Bravo $person !\n⭐ +1"
+        text = activity.getString(R.string.celebrate_chore,person)
         textSize = 34f
         gravity = Gravity.CENTER
         setTextColor(ink)
