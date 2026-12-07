@@ -49,7 +49,7 @@ object FlippOfferFetcher {
 
     fun fetchWith(link: String, http: HttpGetter, context: Context? = null): FetchedOffer {
         val trace = mutableListOf<String>()
-        trace += "Lien reçu : $link"
+        trace += context?.getString(R.string.flipp_trace_received, link) ?: "Lien reçu : $link"
         if (!isWeb(link)) {
             return FetchedOffer(
                 finalUrl = link,
@@ -60,7 +60,7 @@ object FlippOfferFetcher {
         return try {
             resolve(link, http, trace, context)
         } catch (error: Exception) {
-            trace += "Erreur réseau : ${error.javaClass.simpleName} ${error.message.orEmpty()}".trim()
+            trace += context?.getString(R.string.flipp_trace_network, error.javaClass.simpleName, error.message.orEmpty())?.trim() ?: "Erreur réseau : ${error.javaClass.simpleName} ${error.message.orEmpty()}".trim()
             FetchedOffer(
                 finalUrl = link,
                 reason = context?.getString(R.string.flipp_reason_network) ?: "Le lien Flipp n'a pas pu être ouvert (erreur réseau). Saisis les informations.",
@@ -77,7 +77,7 @@ object FlippOfferFetcher {
             if (result.code in 300..399) {
                 val location = result.location?.trim().orEmpty()
                 if (location.isEmpty()) {
-                    trace += "Redirection sans adresse Location."
+                    trace += context?.getString(R.string.flipp_trace_no_location) ?: "Redirection sans adresse Location."
                     return FetchedOffer(
                         finalUrl = current,
                         reason = context?.getString(R.string.flipp_reason_no_redirect) ?: "Flipp a redirigé sans adresse. Saisis les informations.",
@@ -87,31 +87,31 @@ object FlippOfferFetcher {
                 val next = resolveLocation(current, location)
                 if (next == null) {
                     // Android app or store link: the offer is not on a web page this app can read.
-                    trace += "Redirection vers une adresse non web (${schemeOf(location)}) : $location, non suivie."
+                    trace += context?.getString(R.string.flipp_trace_non_web, schemeOf(location).orEmpty(), location) ?: "Redirection vers une adresse non web (${schemeOf(location)}) : $location, non suivie."
                     return FetchedOffer(
                         finalUrl = current,
                         reason = context?.getString(R.string.flipp_reason_app_redirect) ?: "Flipp renvoie vers son application ou le Play Store, pas vers une page web de l'offre. Impossible de lire le nom, le prix ni le magasin. Saisis les informations.",
                         trace = trace
                     )
                 }
-                trace += "  → Location : $next"
+                trace += context?.getString(R.string.flipp_trace_location, next) ?: "  → Location : $next"
                 current = next
                 if (hop == MAX_REDIRECTS) break
                 continue
             }
             if (result.code !in 200..299) {
-                trace += "Statut ${result.code} : aucune donnée lue."
+                trace += context?.getString(R.string.flipp_trace_status, result.code) ?: "Statut ${result.code} : aucune donnée lue."
                 return FetchedOffer(
                     finalUrl = current,
                     reason = context?.getString(R.string.flipp_reason_http_error, result.code) ?: "Le lien Flipp n'est pas accessible (erreur ${result.code}). Saisis les informations.",
                     trace = trace
                 )
             }
-            trace += "Page finale : $current (${result.contentType}, ${result.body.length} caractères)"
+            trace += context?.getString(R.string.flipp_trace_final, current, result.contentType, result.body.length) ?: "Page finale : $current (${result.contentType}, ${result.body.length} caractères)"
             val jsonLdCount = Regex("application/ld\\+json", RegexOption.IGNORE_CASE).findAll(result.body).count()
-            trace += "JSON-LD : $jsonLdCount ; og:title : " + metaContent(result.body, "og:title").ifBlank { "absent" }
-            trace += "Titre : " + titleOf(result.body).ifBlank { "absent" }
-            trace += "Texte visible (début) : " + visibleText(result.body).take(240)
+            trace += context?.getString(R.string.flipp_trace_jsonld, jsonLdCount, metaContent(result.body, "og:title").ifBlank { "absent" }) ?: "JSON-LD : $jsonLdCount ; og:title : " + metaContent(result.body, "og:title").ifBlank { "absent" }
+            trace += context?.getString(R.string.flipp_trace_title, titleOf(result.body).ifBlank { "absent" }) ?: "Titre : " + titleOf(result.body).ifBlank { "absent" }
+            trace += context?.getString(R.string.flipp_trace_visible, visibleText(result.body).take(240)) ?: "Texte visible (début) : " + visibleText(result.body).take(240)
             val found = extract(result.body)
             val withSource = found.copy(finalUrl = current, trace = trace)
             return if (found.isEmpty) {
@@ -120,7 +120,7 @@ object FlippOfferFetcher {
                 withSource
             }
         }
-        trace += "Trop de redirections (plus de $MAX_REDIRECTS)."
+        trace += context?.getString(R.string.flipp_trace_redirects, MAX_REDIRECTS) ?: "Trop de redirections (plus de $MAX_REDIRECTS)."
         return FetchedOffer(
             finalUrl = current,
             reason = context?.getString(R.string.flipp_reason_too_many_redirects) ?: "Trop de redirections Flipp. Saisis les informations.",
