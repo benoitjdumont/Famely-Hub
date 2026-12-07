@@ -371,4 +371,5 @@ Añade tu primer artículo.</string>
     <string name="flipp_reason_too_many_redirects">Demasiadas redirecciones de Flipp. Introduce los datos manualmente.</string>
     <string name="celebrate_chore">🎉 ¡Bien hecho, %1$s!
 ⭐ +1</string>
+    <string name="address_separator"> o </string>
 </resources>
