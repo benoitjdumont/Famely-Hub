@@ -29,11 +29,11 @@ class FlippHelpActivity : AppCompatActivity() {
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        heading.addView(label("IMPORTATION", 12, p.accent, true))
-        heading.addView(label("Importer une offre Flipp", 24, p.ink, true))
+        heading.addView(label(getString(R.string.flipp_heading), 12, p.accent, true))
+        heading.addView(label(getString(R.string.flipp_title), 24, p.ink, true))
         header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(TextView(this).apply {
-            text = "Fermer"
+            text = getString(R.string.close)
             textSize = 14f
             setTextColor(p.ink)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -57,7 +57,7 @@ class FlippHelpActivity : AppCompatActivity() {
             14, p.muted
         ))
         card.addView(space(12))
-        card.addView(label("Pour importer une offre :", 15, p.ink, true))
+        card.addView(label(getString(R.string.flipp_steps_title), 15, p.ink, true))
         card.addView(space(6))
         card.addView(label(
             "1. Ouvre l'offre dans Flipp et touche « Voir l'article ».\n" +

@@ -91,4 +91,22 @@
     <string name="new_event">Nuevo evento</string>
     <string name="valid_time_and_title">Introduce una hora válida y un título.</string>
     <string name="end_after_start">La hora de fin debe ser posterior a la de inicio.</string>
+    <string name="magic_heading">MAGIC IMPORT</string>
+    <string name="magic_title">Añadir al calendario</string>
+    <string name="magic_from_photo">Desde una foto</string>
+    <string name="magic_from_text">Desde un texto</string>
+    <string name="choose_photo">Elegir una foto</string>
+    <string name="paste_text">Pega el texto aquí</string>
+    <string name="find_events">Buscar eventos</string>
+    <string name="add_checked">Añadir los eventos seleccionados</string>
+    <string name="back">Volver</string>
+    <string name="reading_photo">Leyendo la foto…</string>
+    <string name="photo_open_error">No se pudo abrir esta foto.</string>
+    <string name="photo_read_error">No se pudo leer la foto.</string>
+    <string name="magic_source">Añadido desde Magic Import</string>
+    <string name="nothing_checked">No hay nada seleccionado.</string>
+    <string name="flipp_heading">IMPORTACIÓN</string>
+    <string name="flipp_title">Importar una oferta de Flipp</string>
+    <string name="close">Cerrar</string>
+    <string name="flipp_steps_title">Para importar una oferta:</string>
 </resources>

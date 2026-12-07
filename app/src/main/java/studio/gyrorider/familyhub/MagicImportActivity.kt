@@ -58,8 +58,8 @@ class MagicImportActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(20), dp(24), dp(20))
         }
-        root.addView(label("MAGIC IMPORT", 12, blue, true))
-        root.addView(label("Ajouter au calendrier", 24, ink, true))
+        root.addView(label(getString(R.string.magic_heading), 12, blue, true))
+        root.addView(label(getString(R.string.magic_title), 24, ink, true))
         root.addView(label(
             "Repère les dates et les heures dans une photo ou un texte. Tu coches ce qui s'ajoute. Tout se fait sur ce téléphone : rien ne part vers un service extérieur.",
             13, muted
@@ -67,31 +67,31 @@ class MagicImportActivity : AppCompatActivity() {
         root.addView(space(14))
 
         val photoCard = card()
-        photoCard.addView(label("Depuis une photo", 16, ink, true))
+        photoCard.addView(label(getString(R.string.magic_from_photo), 16, ink, true))
         photoCard.addView(label(
             "Une circulaire, une affiche ou une liste. Une photo nette et bien droite donne les meilleurs résultats.",
             13, muted
         ))
         photoCard.addView(space(10))
-        photoCard.addView(pill("Choisir une photo", blue, white) { picker.launch("image/*") })
+        photoCard.addView(pill(getString(R.string.choose_photo), blue, white) { picker.launch("image/*") })
         root.addView(photoCard)
         root.addView(space(12))
 
         val textCard = card()
-        textCard.addView(label("Depuis un texte", 16, ink, true))
+        textCard.addView(label(getString(R.string.magic_from_text), 16, ink, true))
         textCard.addView(label(
             "Copie le texte d'un courriel ou d'un PDF et colle-le ici. Chaque ligne qui contient une date devient un événement, par exemple « Spectacle 3 décembre 18h30 ».",
             13, muted
         ))
         textCard.addView(space(10))
         pasted = EditText(this).apply {
-            hint = "Colle le texte ici"
+            hint = getString(R.string.paste_text)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 4
         }
         textCard.addView(pasted)
         textCard.addView(space(10))
-        textCard.addView(pill("Repérer les événements", blue, white) { analyze(pasted.text.toString()) })
+        textCard.addView(pill(getString(R.string.find_events), blue, white) { analyze(pasted.text.toString()) })
         root.addView(textCard)
         root.addView(space(14))
 
@@ -101,9 +101,9 @@ class MagicImportActivity : AppCompatActivity() {
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(results)
         root.addView(space(12))
-        root.addView(pill("Ajouter les événements cochés", blue, white) { addTicked() })
+        root.addView(pill(getString(R.string.add_checked), blue, white) { addTicked() })
         root.addView(space(8))
-        root.addView(pill("Retour", white, ink) { finish() })
+        root.addView(pill(getString(R.string.back), white, ink) { finish() })
 
         return ScrollView(this).apply {
             isFillViewport = true
@@ -113,16 +113,16 @@ class MagicImportActivity : AppCompatActivity() {
     }
 
     private fun readPhoto(uri: Uri) {
-        status.text = "Lecture de la photo…"
+        status.text = getString(R.string.reading_photo)
         val bitmap = loadScaled(this, uri, 1600)
         if (bitmap == null) {
-            status.text = "Impossible d'ouvrir cette photo."
+            status.text = getString(R.string.photo_open_error)
             return
         }
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             .process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { recognized -> analyze(recognized.text) }
-            .addOnFailureListener { status.text = "La lecture de la photo a échoué." }
+            .addOnFailureListener { status.text = getString(R.string.photo_read_error) }
     }
 
     private fun analyze(source: String) {
@@ -154,7 +154,7 @@ class MagicImportActivity : AppCompatActivity() {
                 database.addEvent(
                     candidate.time,
                     candidate.title,
-                    "Ajouté depuis Magic Import",
+                    getString(R.string.magic_source),
                     "",
                     candidate.date,
                     candidate.end
@@ -163,7 +163,7 @@ class MagicImportActivity : AppCompatActivity() {
             }
         }
         status.text = if (added == 0) {
-            "Rien n'est coché."
+            getString(R.string.nothing_checked)
         } else {
             "$added événement(s) ajouté(s) au calendrier."
         }

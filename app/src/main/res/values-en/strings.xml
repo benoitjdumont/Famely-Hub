@@ -91,4 +91,22 @@
     <string name="new_event">New event</string>
     <string name="valid_time_and_title">Enter a valid time and title.</string>
     <string name="end_after_start">The end time must be after the start time.</string>
+    <string name="magic_heading">MAGIC IMPORT</string>
+    <string name="magic_title">Add to calendar</string>
+    <string name="magic_from_photo">From a photo</string>
+    <string name="magic_from_text">From text</string>
+    <string name="choose_photo">Choose a photo</string>
+    <string name="paste_text">Paste text here</string>
+    <string name="find_events">Find events</string>
+    <string name="add_checked">Add selected events</string>
+    <string name="back">Back</string>
+    <string name="reading_photo">Reading photo…</string>
+    <string name="photo_open_error">Could not open this photo.</string>
+    <string name="photo_read_error">Photo reading failed.</string>
+    <string name="magic_source">Added from Magic Import</string>
+    <string name="nothing_checked">Nothing is selected.</string>
+    <string name="flipp_heading">IMPORT</string>
+    <string name="flipp_title">Import a Flipp offer</string>
+    <string name="close">Close</string>
+    <string name="flipp_steps_title">To import an offer:</string>
 </resources>
