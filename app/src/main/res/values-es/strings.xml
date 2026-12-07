@@ -362,4 +362,11 @@ Añade tu primer artículo.</string>
     <string name="calendar_link_error">%1$s: no se pudo leer el enlace (%2$s).</string>
     <string name="invalid_web_link">Este no es un enlace web válido.</string>
     <string name="calendar_http_error">Error HTTP %1$d</string>
+    <string name="flipp_reason_invalid_url">El enlace no es una dirección web válida. No se puede leer la oferta.</string>
+    <string name="flipp_reason_network">No se pudo abrir el enlace de Flipp (error de red). Introduce los datos manualmente.</string>
+    <string name="flipp_reason_no_redirect">Flipp redirigió sin una dirección. Introduce los datos manualmente.</string>
+    <string name="flipp_reason_app_redirect">Flipp redirige a su aplicación o a Play Store, no a una página web de la oferta. No se pueden leer el nombre, el precio ni la tienda. Introduce los datos manualmente.</string>
+    <string name="flipp_reason_http_error">El enlace de Flipp no está disponible (error %1$d). Introduce los datos manualmente.</string>
+    <string name="flipp_reason_no_details">La página del enlace no contiene los detalles de la oferta. Introduce los datos manualmente.</string>
+    <string name="flipp_reason_too_many_redirects">Demasiadas redirecciones de Flipp. Introduce los datos manualmente.</string>
 </resources>
