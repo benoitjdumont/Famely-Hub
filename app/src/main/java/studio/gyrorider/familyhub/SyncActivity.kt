@@ -66,27 +66,27 @@ class SyncActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        heading.addView(label("SYNCHRONISATION", 12, blue, true))
-        heading.addView(label("Sur le Wi-Fi de la maison", 24, ink, true))
+        heading.addView(label(getString(R.string.sync_heading), 12, blue, true))
+        heading.addView(label(getString(R.string.sync_title), 24, ink, true))
         header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(pill("Retour", white, ink).apply { setOnClickListener { finish() } })
+        header.addView(pill(getString(R.string.back), white, ink).apply { setOnClickListener { finish() } })
         root.addView(header)
         root.addView(space(18))
 
         // Host card.
         val hostCard = card()
-        hostCard.addView(label("Cet appareil garde les données", 16, ink, true))
+        hostCard.addView(label(getString(R.string.host_intro), 16, ink, true))
         hostCard.addView(label(
-            "Utilise cet appareil comme point de départ. Il affiche un code à 4 chiffres et son adresse ; laisse cet écran ouvert pendant que les autres appareils se synchronisent. Tout reste sur le Wi-Fi de la maison, sans serveur extérieur.",
+            getString(R.string.host_desc),
             13, muted
         ))
         hostCard.addView(space(12))
-        hostCard.addView(pill("Démarrer l'hôte", blue, white).apply {
+        hostCard.addView(pill(getString(R.string.start_host), blue, white).apply {
             setOnClickListener { startHost() }
         })
         hostCard.addView(space(10))
-        hostCard.addView(pill("Arrêter l'hôte", white, ink).apply {
-            setOnClickListener { stopHost(); status.text = "Hôte arrêté." }
+        hostCard.addView(pill(getString(R.string.stop_host), white, ink).apply {
+            setOnClickListener { stopHost(); status.text = getString(R.string.host_stopped) }
         })
         codeLabel = label("", 28, blue, true)
         addressLabel = label("", 14, ink)
@@ -97,24 +97,24 @@ class SyncActivity : AppCompatActivity() {
 
         // Client card.
         val clientCard = card()
-        clientCard.addView(label("Rejoindre un appareil", 16, ink, true))
+        clientCard.addView(label(getString(R.string.join_device), 16, ink, true))
         clientCard.addView(label(
-            "Sur un autre appareil de la maison : entre l'adresse affichée par l'hôte (par exemple 192.168.1.20) et le code à 4 chiffres. Les deux appareils échangent leurs données ; en cas de conflit, la modification la plus récente gagne.",
+            getString(R.string.client_desc),
             13, muted
         ))
         val address = EditText(this).apply {
-            hint = "Adresse de l'hôte"
+            hint = getString(R.string.host_address)
             setSingleLine(true)
         }
         val code = EditText(this).apply {
-            hint = "Code à 4 chiffres"
+            hint = getString(R.string.pair_code)
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
         }
         clientCard.addView(address)
         clientCard.addView(code)
         clientCard.addView(space(12))
-        clientCard.addView(pill("Synchroniser", blue, white).apply {
+        clientCard.addView(pill(getString(R.string.sync_button), blue, white).apply {
             setOnClickListener {
                 syncWithHost(address.text.toString().trim(), code.text.toString().trim())
             }
@@ -123,13 +123,13 @@ class SyncActivity : AppCompatActivity() {
 
         // Magic Import: events read from a photo or pasted text, entirely on this phone.
         val magicCard = card()
-        magicCard.addView(label("Magic Import", 16, ink, true))
+        magicCard.addView(label(getString(R.string.magic_card_title), 16, ink, true))
         magicCard.addView(label(
-            "Ajoute des événements depuis une photo (circulaire, affiche, liste) ou depuis un texte copié d'un courriel ou d'un PDF. Le téléphone repère les dates et les heures, et tu choisis ce qui s'ajoute. Rien ne quitte l'appareil.",
+            getString(R.string.magic_card_desc),
             13, muted
         ))
         magicCard.addView(space(10))
-        magicCard.addView(pill("Ouvrir Magic Import", blue, white).apply {
+        magicCard.addView(pill(getString(R.string.open_magic), blue, white).apply {
             setOnClickListener {
                 startActivity(android.content.Intent(this@SyncActivity, MagicImportActivity::class.java))
             }
@@ -138,26 +138,26 @@ class SyncActivity : AppCompatActivity() {
 
         // Weather: the city the forecast is for. Kept on this device only.
         val weatherCard = card()
-        weatherCard.addView(label("Météo sur le calendrier", 16, ink, true))
+        weatherCard.addView(label(getString(R.string.weather_title), 16, ink, true))
         weatherCard.addView(label(
-            "Affiche la météo des 7 prochains jours sous chaque jour du calendrier. Entre le nom de ta ville, par exemple Montréal. Les prévisions viennent d'Open-Meteo, sans compte ni clé, et restent sur l'appareil pour s'afficher même sans réseau.",
+            getString(R.string.weather_desc),
             13, muted
         ))
         weatherCard.addView(space(10))
         val cityField = EditText(this).apply {
-            hint = "Ville"
+            hint = getString(R.string.city_hint)
             setSingleLine(true)
             setText(Weather.city(this@SyncActivity))
         }
         weatherCard.addView(cityField)
         weatherCard.addView(space(10))
         val weatherStatus = label("", 13, muted)
-        weatherCard.addView(pill("Enregistrer la ville", blue, white).apply {
+        weatherCard.addView(pill(getString(R.string.save_city), blue, white).apply {
             setOnClickListener {
                 val name = cityField.text.toString().trim()
                 Weather.saveCity(this@SyncActivity, name)
                 if (name.isEmpty()) {
-                    weatherStatus.text = "Météo retirée du calendrier."
+                    weatherStatus.text = getString(R.string.weather_removed)
                 } else {
                     readWeather(weatherStatus)
                 }
@@ -169,23 +169,23 @@ class SyncActivity : AppCompatActivity() {
 
         // Read-only calendars: optional. The family pastes each calendar's iCal link once.
         val calendarCard = card()
-        calendarCard.addView(label("Calendriers en lecture seule (facultatif)", 16, ink, true))
+        calendarCard.addView(label(getString(R.string.calendar_sources), 16, ink, true))
         calendarCard.addView(label(
-            "Affiche les rendez-vous de Google, Outlook ou iCloud dans le calendrier de la famille. Il suffit de coller le lien iCal de chaque agenda. Les événements ne se modifient pas ici, et le lien donne accès à l'agenda : ne le partage pas.",
+            getString(R.string.calendar_desc),
             13, muted
         ))
         calendarCard.addView(space(10))
         val calendarStatus = label("", 13, muted)
         val fields = CalendarLinks.sources.map { (key, name) ->
             val help = when (key) {
-                "google" -> "Google Agenda : Paramètres de l'agenda, puis « Adresse secrète au format iCal »."
-                "outlook" -> "Outlook : Paramètres, Calendriers partagés, « Publier un calendrier », puis copie le lien ICS."
-                else -> "iCloud : sur icloud.com, Calendrier, partage l'agenda en public, puis copie le lien."
+                "google" -> getString(R.string.google_help)
+                "outlook" -> getString(R.string.outlook_help)
+                else -> getString(R.string.icloud_help)
             }
             calendarCard.addView(label(name, 14, ink, true))
             calendarCard.addView(label(help, 12, muted))
             val field = EditText(this).apply {
-                hint = "Lien iCal de $name"
+                hint = getString(R.string.ical_hint,name)
                 setSingleLine(true)
                 setText(CalendarLinks.link(this@SyncActivity, key))
             }
@@ -194,7 +194,7 @@ class SyncActivity : AppCompatActivity() {
             Triple(key, name, field)
         }
         calendarCard.addView(space(4))
-        calendarCard.addView(pill("Enregistrer et lire les calendriers", blue, white).apply {
+        calendarCard.addView(pill(getString(R.string.save_calendars), blue, white).apply {
             setOnClickListener {
                 fields.forEach { (key, name, field) ->
                     val url = field.text.toString().trim()
@@ -209,14 +209,14 @@ class SyncActivity : AppCompatActivity() {
             }
         })
         calendarCard.addView(space(10))
-        calendarCard.addView(pill("Actualiser maintenant", white, ink).apply {
+        calendarCard.addView(pill(getString(R.string.refresh_now), white, ink).apply {
             setOnClickListener { readCalendars(calendarStatus) }
         })
         calendarCard.addView(space(10))
         calendarCard.addView(calendarStatus)
         calendarCard.addView(space(6))
         calendarCard.addView(label(
-            "Les calendriers se relisent aussi tout seuls environ toutes les 6 heures, à l'ouverture du calendrier. Un lien vide retire cet agenda.",
+            getString(R.string.calendar_auto_desc),
             12, muted
         ))
         if (section == "all" || section == "calendar") { root.addView(calendarCard); root.addView(space(14)) }
@@ -233,21 +233,21 @@ class SyncActivity : AppCompatActivity() {
 
     // Reads the forecast for the saved city in the background, then reports the result.
     private fun readWeather(weatherStatus: TextView) {
-        weatherStatus.text = "Lecture de la météo…"
+        weatherStatus.text = getString(R.string.reading_weather)
         Thread {
             val error = Weather.refresh(this@SyncActivity)
-            runOnUiThread { weatherStatus.text = error ?: "Météo mise à jour." }
+            runOnUiThread { weatherStatus.text = error ?: getString(R.string.weather_updated) }
         }.start()
     }
 
     // Reads every saved calendar link in the background, then reports what was found.
     private fun readCalendars(calendarStatus: TextView) {
-        calendarStatus.text = "Lecture des calendriers…"
+        calendarStatus.text = getString(R.string.reading_calendars)
         Thread {
             val report = CalendarLinks.refreshAll(this@SyncActivity)
             runOnUiThread {
                 calendarStatus.text = if (report.isEmpty()) {
-                    "Aucun lien enregistré."
+                    getString(R.string.no_calendar_link)
                 } else {
                     report.joinToString("\n")
                 }
@@ -263,17 +263,17 @@ class SyncActivity : AppCompatActivity() {
             val socket = ServerSocket(port)
             server = socket
             pairingCode = (1000 + java.util.Random().nextInt(9000)).toString()
-            codeLabel.text = "Code : $pairingCode"
+            codeLabel.text = getString(R.string.code_label,pairingCode)
             val addresses = localAddresses()
             addressLabel.text = if (addresses.isEmpty()) {
-                "Adresse introuvable. Vérifie le Wi-Fi."
+                getString(R.string.address_not_found)
             } else {
-                "Adresse : ${addresses.joinToString(" ou ")} (port $port)"
+                getString(R.string.address_label,addresses.joinToString(" ou "),port)
             }
-            status.text = "Hôte prêt. En attente d'un appareil."
+            status.text = getString(R.string.host_ready)
             Thread { serve(socket) }.start()
         } catch (e: Exception) {
-            status.text = "Impossible de démarrer l'hôte : ${e.message ?: "erreur"}"
+            status.text = getString(R.string.host_start_error,e.message ?: getString(R.string.generic_error))
         }
     }
 
@@ -289,7 +289,7 @@ class SyncActivity : AppCompatActivity() {
                 handleClient(client)
             } catch (e: Exception) {
                 if (socket.isClosed) break
-                runOnUiThread { status.text = "Erreur pendant la synchronisation : ${e.message ?: ""}" }
+                runOnUiThread { status.text = getString(R.string.sync_error,e.message ?: "") }
             }
         }
     }
@@ -304,12 +304,12 @@ class SyncActivity : AppCompatActivity() {
             val request = JSONObject(body)
             if (request.optString("code") != pairingCode) {
                 writeResponse(output, 403, "{\"error\":\"code\"}")
-                runOnUiThread { status.text = "Un appareil a essayé avec un mauvais code." }
+                runOnUiThread { status.text = getString(R.string.wrong_code) }
                 return
             }
             database.importAll(request.getJSONObject("data"))
             writeResponse(output, 200, database.exportAll().toString())
-            runOnUiThread { status.text = "Synchronisé avec un autre appareil." }
+            runOnUiThread { status.text = getString(R.string.synced_device) }
         }
     }
 
@@ -317,10 +317,10 @@ class SyncActivity : AppCompatActivity() {
 
     private fun syncWithHost(host: String, code: String) {
         if (host.isEmpty() || code.isEmpty()) {
-            status.text = "Entre l'adresse et le code."
+            status.text = getString(R.string.enter_address_code)
             return
         }
-        status.text = "Synchronisation en cours…"
+        status.text = getString(R.string.sync_in_progress)
         Thread {
             try {
                 val payload = JSONObject()
@@ -344,14 +344,14 @@ class SyncActivity : AppCompatActivity() {
                     val input = sock.getInputStream()
                     val headers = readHeaders(input)
                     if (!headers.lineSequence().first().contains(" 200 ")) {
-                        throw IllegalStateException("code refusé")
+                        throw IllegalStateException(getString(R.string.code_refused))
                     }
                     val reply = String(readBody(input, contentLength(headers)), Charsets.UTF_8)
                     database.importAll(JSONObject(reply))
                 }
-                runOnUiThread { status.text = "Synchronisé. Les données sont à jour." }
+                runOnUiThread { status.text = getString(R.string.sync_success) }
             } catch (e: Exception) {
-                runOnUiThread { status.text = "Échec : ${e.message ?: "réseau"}" }
+                runOnUiThread { status.text = getString(R.string.sync_failed,e.message ?: getString(R.string.network_error)) }
             }
         }.start()
     }
