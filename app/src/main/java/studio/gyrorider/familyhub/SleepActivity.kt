@@ -2,6 +2,7 @@ package studio.gyrorider.familyhub
 
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -20,7 +21,8 @@ import java.util.Locale
 class SleepActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val hourFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-    private val dateFormat = SimpleDateFormat("EEEE d MMMM", Locale.getDefault())
+    private val appLocale get() = if (Build.VERSION.SDK_INT >= 24) resources.configuration.locales[0] else @Suppress("DEPRECATION") resources.configuration.locale
+    private val dateFormat get() = SimpleDateFormat("EEEE d MMMM", appLocale)
     private lateinit var clock: TextView
     private lateinit var dateLabel: TextView
 
