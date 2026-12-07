@@ -171,19 +171,19 @@ class MainActivity : AppCompatActivity() {
             incoming.extras?.keySet()?.forEach { key ->
                 @Suppress("DEPRECATION")
                 val value = incoming.extras?.get(key)
-                lines += "extra $key (${value?.javaClass?.simpleName}) = ${value.toString().take(400)}"
+                lines += getString(R.string.diag_extra, key, value?.javaClass?.simpleName.orEmpty(), value.toString().take(400))
             }
         }
         runCatching {
             val clip = incoming.clipData
-            lines += "clipData items=${clip?.itemCount ?: 0}"
+            lines += getString(R.string.diag_clip_items, clip?.itemCount ?: 0)
             if (clip != null) for (i in 0 until clip.itemCount) {
                 val item = clip.getItemAt(i)
-                lines += "  clip[$i] text=${item.text?.toString()?.take(400)} uri=${item.uri}"
+                lines += getString(R.string.diag_clip_item, i, item.text?.toString()?.take(400).orEmpty(), item.uri?.toString().orEmpty())
             }
         }
-        lines += "textes retenus (${received.size}) : " + received.joinToString(" | ") { it.take(300) }
-        lines += "analyse : nom='${offer.name}' prix='${offer.price}' magasin='${offer.store}' quantité='${offer.quantity}' lien='${offer.sourceUrl}'"
+        lines += getString(R.string.diag_received, received.size, received.joinToString(" | ") { it.take(300) })
+        lines += getString(R.string.diag_analysis, offer.name, offer.price, offer.store, offer.quantity, offer.sourceUrl)
         val text = lines.joinToString("\n")
         android.util.Log.d("FamilyHubFlipp", text)
         return text
