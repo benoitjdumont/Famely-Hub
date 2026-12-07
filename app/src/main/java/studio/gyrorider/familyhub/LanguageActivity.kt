@@ -3,6 +3,7 @@ package studio.gyrorider.familyhub
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Build
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -40,8 +41,12 @@ class LanguageActivity : AppCompatActivity() {
     }
 
     private fun languageOption(root: LinearLayout, title: String, languageTag: String) {
-        val selected = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-            .substringBefore('-').equals(languageTag, ignoreCase = true)
+        val explicitTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        val currentTag = if (explicitTag.isNotBlank()) explicitTag.substringBefore('-') else {
+            if (Build.VERSION.SDK_INT >= 24) resources.configuration.locales[0].language
+            else @Suppress("DEPRECATION") resources.configuration.locale.language
+        }
+        val selected = currentTag.equals(languageTag, ignoreCase = true)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
