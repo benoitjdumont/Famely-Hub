@@ -326,4 +326,17 @@ Añade tu primer artículo.</string>
     <string name="main_weekday_sun">DOM</string>
     <string name="main_event_person_hint">Persona (p. ej., Ana), color automático</string>
     <string name="main_event_end_hint">Hora de fin (p. ej., 18:00), vacío = 1 h</string>
+    <string name="main_city_choose">Toca para elegir tu ciudad</string>
+    <string name="main_weather_today">%1$s  ·  Hoy: %2$d° / %3$d°</string>
+    <string name="main_weather_loading">%1$s  ·  Cargando el clima</string>
+    <string name="main_events_this_week">%1$d esta semana</string>
+    <string name="main_diagnostic_header">Diagnóstico
+%1$s</string>
+    <string name="main_diagnostic_link_reading">Diagnóstico
+%1$s
+--- Lectura del enlace ---
+%2$s</string>
+    <string name="main_event_time_hint">Hora (p. ej., 17:30)</string>
+    <string name="main_event_name_hint">Nombre del evento</string>
+    <string name="main_event_place_hint">Lugar o detalles (opcional)</string>
 </resources>
