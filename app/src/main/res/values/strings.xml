@@ -369,4 +369,6 @@ Ajoutez votre premier article.</string>
     <string name="flipp_reason_http_error">Le lien Flipp n’est pas accessible (erreur %1$d). Saisis les informations.</string>
     <string name="flipp_reason_no_details">La page du lien ne contient pas les détails de l’offre. Saisis les informations.</string>
     <string name="flipp_reason_too_many_redirects">Trop de redirections Flipp. Saisis les informations.</string>
+    <string name="celebrate_chore">🎉 Bravo %1$s !
+⭐ +1</string>
 </resources>
