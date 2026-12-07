@@ -224,10 +224,10 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        weekTitle = label("Notre semaine", if (narrow) 25 else 30, ink, true)
+        weekTitle = label(getString(R.string.our_week), if (narrow) 25 else 30, ink, true)
         weekHeadingRow.addView(weekTitle, LinearLayout.LayoutParams(0, -2, 1f))
         weekHeadingRow.addView(pill("✎", blue, 0xFFFFFFFF.toInt()).apply {
-            contentDescription = "Modifier le titre et la description de la semaine"
+            contentDescription = getString(R.string.edit_week_description)
             isFocusable = true
             isClickable = true
             setOnClickListener { showEditWeekDialog() }
@@ -254,8 +254,8 @@ class MainActivity : AppCompatActivity() {
         weatherIcon = label("☀", 27, blue, true)
         weatherCard.addView(weatherIcon, LinearLayout.LayoutParams(dp(42), -2))
         val weatherText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        weatherText.addView(label("MÉTÉO", 10, muted, true))
-        weatherSummary = label("Configurer une ville pour afficher la météo", 13, ink, true)
+        weatherText.addView(label(getString(R.string.weather_heading), 10, muted, true))
+        weatherSummary = label(getString(R.string.configure_city_weather), 13, ink, true)
         weatherText.addView(weatherSummary)
         weatherCard.addView(weatherText, LinearLayout.LayoutParams(0, -2, 1f))
         weatherCard.addView(label("›", 22, muted, true))
@@ -279,10 +279,10 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        calendarTitleRow.addView(sectionTitle("CALENDRIER"), LinearLayout.LayoutParams(0, -2, 1f))
+        calendarTitleRow.addView(sectionTitle(getString(R.string.calendar_heading)), LinearLayout.LayoutParams(0, -2, 1f))
         eventCount = label("", 11, muted)
         calendarTitleRow.addView(eventCount)
-        calendarTitleRow.addView(pill("+ Ajouter", blue, 0xFFFFFFFF.toInt()).apply {
+        calendarTitleRow.addView(pill(getString(R.string.add_event), blue, 0xFFFFFFFF.toInt()).apply {
             isFocusable = true
             isClickable = true
             setOnClickListener { showAddEventDialog() }
@@ -296,7 +296,7 @@ class MainActivity : AppCompatActivity() {
             isClickable = true
             setOnClickListener { shiftWeek(-1) }
         })
-        weekControls.addView(pill("Auj.", 0xFFFFFFFF.toInt(), ink).apply {
+        weekControls.addView(pill(getString(R.string.today_short), 0xFFFFFFFF.toInt(), ink).apply {
             isFocusable = true
             isClickable = true
             setOnClickListener { weekOffset = 0; refreshWeek() }
@@ -318,7 +318,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
         }
         fun addQuickLink(title: String, detail: String, action: () -> Unit) {
-            val card = infoCard(title, detail, "Ouvrir").apply {
+            val card = infoCard(title, detail, getString(R.string.open_action_short)).apply {
                 isFocusable = true
                 isClickable = true
                 setOnClickListener { action() }
@@ -327,13 +327,13 @@ class MainActivity : AppCompatActivity() {
                 marginEnd = dp(8)
             })
         }
-        addQuickLink("Épicerie", "Liste et achats") {
+        addQuickLink(getString(R.string.nav_groceries), getString(R.string.grocery_quick_desc)) {
             startActivity(Intent(this@MainActivity, GroceryActivity::class.java))
         }
-        addQuickLink("Petites tâches", "Missions de chacun") {
+        addQuickLink(getString(R.string.chores_quick_title), getString(R.string.chores_quick_desc)) {
             startActivity(Intent(this@MainActivity, ChoresActivity::class.java))
         }
-        addQuickLink("Repas", "Planifier la semaine") {
+        addQuickLink(getString(R.string.nav_meals), getString(R.string.meals_quick_desc)) {
             startActivity(Intent(this@MainActivity, MealsActivity::class.java))
         }
         val quickLinksScroll = HorizontalScrollView(this).apply {
@@ -372,7 +372,7 @@ class MainActivity : AppCompatActivity() {
         content.addView(calendar, LinearLayout.LayoutParams(-1, -2))
         root.addView(content, LinearLayout.LayoutParams(-1, -2))
         root.addView(space(10))
-        root.addView(label("Vos données restent sur cet appareil.", 12, muted))
+        root.addView(label(getString(R.string.local_data_notice), 12, muted))
         // The whole dashboard scrolls vertically, so short landscape screens still reach everything.
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -420,13 +420,13 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(22), dp(8), dp(22), 0)
         }
         val titleInput = EditText(this).apply {
-            hint = "Titre de la semaine"
+            hint = getString(R.string.week_title_hint)
             setSingleLine(true)
             setText(prefs.getString("${key}_title", ""))
             textSize = 16f
         }
         val descriptionInput = EditText(this).apply {
-            hint = "Description ou informations pour la famille (facultatif)"
+            hint = getString(R.string.week_description_hint)
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -441,10 +441,10 @@ class MainActivity : AppCompatActivity() {
             topMargin = dp(8)
         })
         AlertDialog.Builder(this)
-            .setTitle("Personnaliser cette semaine")
+            .setTitle(getString(R.string.customize_week))
             .setView(form)
             .setNegativeButton("Annuler", null)
-            .setNeutralButton("Effacer") { _, _ ->
+            .setNeutralButton(getString(R.string.clear)) { _, _ ->
                 prefs.edit().remove("${key}_title").remove("${key}_description").apply()
                 refreshWeekIdentity()
             }
@@ -764,7 +764,7 @@ class MainActivity : AppCompatActivity() {
             eventList.addView(column, params)
         }
         if (events.isEmpty()) {
-            eventCount.text = "Aucun événement. Touchez + Ajouter."
+            eventCount.text = getString(R.string.no_events_yet)
         }
     }
 
@@ -795,7 +795,7 @@ class MainActivity : AppCompatActivity() {
             setOnLongClickListener {
                 if (event.id < 0) return@setOnLongClickListener externalHint()
                 AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Supprimer l'événement ?")
+                    .setTitle(getString(R.string.delete_event_question))
                     .setMessage(event.title)
                     .setNegativeButton("Annuler", null)
                     .setPositiveButton("Supprimer") { _, _ ->
@@ -916,9 +916,9 @@ class MainActivity : AppCompatActivity() {
         val status = label(
             when {
                 sourceUrl.isNotBlank() && FlippOfferFetcher.isFlippLink(sourceUrl) ->
-                    "Recherche des détails de l'offre…"
+                    getString(R.string.offer_details_searching)
                 sharedContent.isNotBlank() -> "Vérifiez les informations reçues avant de les ajouter."
-                capture != null -> "Lecture de la capture…"
+                capture != null -> getString(R.string.reading_capture)
                 else -> "Aucun texte lisible n'a été transmis. Tu peux saisir le nom de l'article."
             },
             12, muted
@@ -934,12 +934,12 @@ class MainActivity : AppCompatActivity() {
             typeface = Typeface.MONOSPACE
             visibility = if (isDebugBuild) View.VISIBLE else View.GONE
         }
-        val copyDiagnostic = pill("Copier le diagnostic", 0xFFF0F0EE.toInt(), ink).apply {
+        val copyDiagnostic = pill(getString(R.string.copy_diagnostic), 0xFFF0F0EE.toInt(), ink).apply {
             visibility = if (isDebugBuild) View.VISIBLE else View.GONE
             setOnClickListener {
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("diagnostic Flipp", diagnosticBox.text))
-                Toast.makeText(this@MainActivity, "Diagnostic copié.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, getString(R.string.diagnostic_copied), Toast.LENGTH_SHORT).show()
             }
         }
         form.addView(copyDiagnostic)
@@ -957,7 +957,7 @@ class MainActivity : AppCompatActivity() {
                     if (!shown) return@runOnUiThread
                     if (found.isEmpty) {
                         status.text = found.reason.ifBlank {
-                            "Impossible de lire les détails de l'offre. Saisis les informations."
+                            getString(R.string.offer_read_error)
                         }
                     } else {
                         // Only blank fields are filled; anything the family typed is kept.
@@ -972,7 +972,7 @@ class MainActivity : AppCompatActivity() {
                         if (merged.price != current.price) price.setText(merged.price)
                         if (merged.store != current.store) store.setText(merged.store)
                         if (merged.quantity != current.quantity) quantity.setText(merged.quantity)
-                        status.text = "Détails trouvés sur la page de l'offre. Vérifie-les avant d'ajouter."
+                        status.text = getString(R.string.offer_details_found)
                     }
                     val trace = found.trace.joinToString("\n")
                     android.util.Log.d("FamilyHubFlipp", trace)
@@ -982,7 +982,7 @@ class MainActivity : AppCompatActivity() {
         }
         // A shared screenshot is read on this phone. Found values only fill empty fields; nothing is added by itself.
         if (capture != null) {
-            status.text = "Lecture de la capture…"
+            status.text = getString(R.string.reading_capture)
             ScreenshotReader.read(this, capture) { lines ->
                 if (dialogRef?.isShowing != true) return@read
                 val found = OcrOfferParser.candidates(lines)
@@ -1003,7 +1003,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 when {
                     found.isEmpty() -> {
-                        status.text = "Aucun prix lisible dans la capture. Saisis les informations."
+                        status.text = getString(R.string.no_price_found)
                     }
                     found.size == 1 -> applyDraft(found.single().draft)
                     else -> {
@@ -1015,9 +1015,9 @@ class MainActivity : AppCompatActivity() {
                                 .ifBlank { "Offre sans texte lisible" }
                         }.toTypedArray()
                         AlertDialog.Builder(this)
-                            .setTitle("Plusieurs offres dans la capture")
+                            .setTitle(getString(R.string.multiple_offers))
                             .setItems(labels) { _, which -> applyDraft(found[which].draft) }
-                            .setNeutralButton("Choisir une zone") { _, _ ->
+                            .setNeutralButton(getString(R.string.choose_area)) { _, _ ->
                                 zonePicker.launch(
                                     Intent(this, ZoneSelectActivity::class.java).apply {
                                         data = capture
@@ -1165,7 +1165,7 @@ class MainActivity : AppCompatActivity() {
         }
         form.addView(dateButton)
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Nouvel événement")
+            .setTitle(getString(R.string.new_event))
             .setView(form)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Enregistrer", null)
@@ -1175,7 +1175,7 @@ class MainActivity : AppCompatActivity() {
                 val eventTime = time.text.toString().trim()
                 val eventTitle = title.text.toString().trim()
                 if (!eventTime.matches(Regex("\\d{1,2}:\\d{2}")) || eventTitle.isBlank()) {
-                    Toast.makeText(this, "Entre une heure valide et un titre.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.valid_time_and_title), Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 val eventDate = chosenDate
@@ -1183,7 +1183,7 @@ class MainActivity : AppCompatActivity() {
                 if (eventEnd.isNotEmpty() &&
                     (!eventEnd.matches(Regex("\\d{1,2}:\\d{2}")) || parseMinutes(eventEnd) <= parseMinutes(eventTime))
                 ) {
-                    Toast.makeText(this, "L'heure de fin doit être après le début.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.end_after_start), Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 database.addEvent(
@@ -1234,7 +1234,7 @@ class MainActivity : AppCompatActivity() {
             setOnLongClickListener {
                 if (event.id < 0) return@setOnLongClickListener externalHint()
                 AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Supprimer l'événement ?")
+                    .setTitle(getString(R.string.delete_event_question))
                     .setMessage(event.title)
                     .setNegativeButton("Annuler", null)
                     .setPositiveButton("Supprimer") { _, _ ->
