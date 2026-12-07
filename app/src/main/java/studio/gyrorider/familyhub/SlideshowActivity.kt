@@ -45,7 +45,7 @@ class SlideshowActivity : AppCompatActivity() {
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         val empty = TextView(this).apply {
-            text = "Aucune photo. Ajoute-en dans Photos."
+            text = getString(R.string.loc_slideshow_empty)
             textSize = 16f
             gravity = Gravity.CENTER
             setTextColor(0xFF8A8A8A.toInt())
