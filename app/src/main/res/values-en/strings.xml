@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Family Hub</string>
+    <string name="dashboard_title">Our week</string>
+    <string name="dashboard_subtitle">The whole family, in one place</string>
+    <string name="language_title">Language</string>
+    <string name="language_description">Choose the Family Hub language.</string>
+    <string name="language_french">Français</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_restart_note">The language change is applied automatically.</string>
+</resources>
