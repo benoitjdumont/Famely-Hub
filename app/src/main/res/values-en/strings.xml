@@ -326,4 +326,17 @@ Add your first item.</string>
     <string name="main_weekday_sun">SUN</string>
     <string name="main_event_person_hint">Person (e.g. Alex), automatic color</string>
     <string name="main_event_end_hint">End time (e.g. 6:00 PM), blank = 1 hour</string>
+    <string name="main_city_choose">Tap to choose your city</string>
+    <string name="main_weather_today">%1$s  ·  Today: %2$d° / %3$d°</string>
+    <string name="main_weather_loading">%1$s  ·  Loading weather</string>
+    <string name="main_events_this_week">%1$d this week</string>
+    <string name="main_diagnostic_header">Diagnostics
+%1$s</string>
+    <string name="main_diagnostic_link_reading">Diagnostics
+%1$s
+--- Link reading ---
+%2$s</string>
+    <string name="main_event_time_hint">Time (e.g. 5:30 PM)</string>
+    <string name="main_event_name_hint">Event name</string>
+    <string name="main_event_place_hint">Place or details (optional)</string>
 </resources>
