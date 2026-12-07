@@ -339,4 +339,25 @@ Add your first item.</string>
     <string name="main_event_time_hint">Time (e.g. 5:30 PM)</string>
     <string name="main_event_name_hint">Event name</string>
     <string name="main_event_place_hint">Place or details (optional)</string>
+    <string name="magic_intro">Find dates and times in a photo or text. Select what to add. Everything stays on this phone; nothing is sent to an external service.</string>
+    <string name="magic_photo_desc">A flyer, poster or list. A sharp, straight photo gives the best results.</string>
+    <string name="magic_text_desc">Copy text from an email or PDF and paste it here. Each line containing a date becomes an event, for example “Show December 3 at 6:30 PM”.</string>
+    <string name="no_events_found">No events found. Check that the date is written, for example “December 3” or “3/12”.</string>
+    <string name="events_found">%1$d event(s) found. Select the ones to add; all are selected by default.</string>
+    <string name="events_added">%1$d event(s) added to the calendar.</string>
+    <string name="flipp_share_limit">Sharing directly from Flipp only sends the text “Discover this offer…” and a link. The name, price and store are not included.</string>
+    <string name="flipp_steps">1. Open the offer in Flipp and tap “View item”.
+2. In your browser, open the product page (for example, walmart.ca).
+3. Share that page with Family Hub.
+4. Check the name, store and quantity, then enter the price, which is not shared.
+5. Tap “Add”.</string>
+    <string name="flipp_autofill">The store is filled in automatically for Maxi, Walmart, IGA, Metro, Super C, Provigo and Costco. Nothing is added without your confirmation; empty fields still need to be completed.</string>
+    <string name="zone_instruction">Draw a rectangle around the offer to import.</string>
+    <string name="zone_cancel">Cancel</string>
+    <string name="zone_read">Read this area</string>
+    <string name="zone_image_not_found">Image not found.</string>
+    <string name="zone_draw_larger">First draw a larger rectangle around the offer.</string>
+    <string name="zone_selected">Area selected. Tap “Read this area”.</string>
+    <string name="calendar_events_read">%1$s: %2$d event(s) read.</string>
+    <string name="calendar_link_error">%1$s: could not read the link (%2$s).</string>
 </resources>
