@@ -81,11 +81,11 @@ object CalendarLinks {
                 val url = link(context, key)
                 if (url.isEmpty()) return@forEach
                 try {
-                    val events = Ics.parse(download(url))
+                    val events = Ics.parse(download(context,url))
                     db.replaceExternalEvents(name, events)
-                    report += "$name : ${events.size} événements lus."
+                    report += context.getString(R.string.calendar_events_read,name,events.size)
                 } catch (e: Exception) {
-                    report += "$name : impossible de lire le lien (${e.message ?: "erreur réseau"})."
+                    report += context.getString(R.string.calendar_link_error,name,e.message ?: context.getString(R.string.network_error))
                 }
             }
         } finally {
@@ -99,17 +99,17 @@ object CalendarLinks {
         return report
     }
 
-    private fun download(raw: String): String {
+    private fun download(context: Context, raw: String): String {
         val url = normalize(raw)
         if (!url.startsWith("https://") && !url.startsWith("http://")) {
-            throw IllegalArgumentException("ce n'est pas un lien web")
+            throw IllegalArgumentException(context.getString(R.string.invalid_web_link))
         }
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 15000
         connection.readTimeout = 20000
         try {
             if (connection.responseCode !in 200..299) {
-                throw IllegalStateException("erreur ${connection.responseCode}")
+                throw IllegalStateException(context.getString(R.string.calendar_http_error,connection.responseCode))
             }
             return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
