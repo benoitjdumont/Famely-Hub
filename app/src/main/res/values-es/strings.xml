@@ -339,4 +339,25 @@ Añade tu primer artículo.</string>
     <string name="main_event_time_hint">Hora (p. ej., 17:30)</string>
     <string name="main_event_name_hint">Nombre del evento</string>
     <string name="main_event_place_hint">Lugar o detalles (opcional)</string>
+    <string name="magic_intro">Encuentra fechas y horas en una foto o texto. Selecciona lo que quieras añadir. Todo se hace en este teléfono; no se envía nada a servicios externos.</string>
+    <string name="magic_photo_desc">Un folleto, cartel o lista. Una foto nítida y recta ofrece los mejores resultados.</string>
+    <string name="magic_text_desc">Copia el texto de un correo o PDF y pégalo aquí. Cada línea con una fecha se convierte en un evento, por ejemplo «Espectáculo 3 de diciembre 18:30».</string>
+    <string name="no_events_found">No se encontraron eventos. Comprueba que la fecha esté escrita, por ejemplo «3 de diciembre» o «3/12».</string>
+    <string name="events_found">Se encontraron %1$d evento(s). Marca los que quieras añadir; todos están seleccionados inicialmente.</string>
+    <string name="events_added">Se añadieron %1$d evento(s) al calendario.</string>
+    <string name="flipp_share_limit">Compartir directamente desde Flipp solo envía el texto «Descubre esta oferta…» y un enlace. No incluye el nombre, el precio ni la tienda.</string>
+    <string name="flipp_steps">1. Abre la oferta en Flipp y toca «Ver artículo».
+2. En el navegador, abre la página del producto (por ejemplo, walmart.ca).
+3. Comparte esa página con Family Hub.
+4. Comprueba el nombre, la tienda y la cantidad; introduce el precio, que no se comparte.
+5. Toca «Añadir».</string>
+    <string name="flipp_autofill">La tienda se completa automáticamente para Maxi, Walmart, IGA, Metro, Super C, Provigo y Costco. No se añade nada sin tu confirmación; los campos vacíos deben completarse.</string>
+    <string name="zone_instruction">Dibuja un rectángulo alrededor de la oferta que quieres importar.</string>
+    <string name="zone_cancel">Cancelar</string>
+    <string name="zone_read">Leer esta zona</string>
+    <string name="zone_image_not_found">No se encontró la imagen.</string>
+    <string name="zone_draw_larger">Primero dibuja un rectángulo más grande alrededor de la oferta.</string>
+    <string name="zone_selected">Zona seleccionada. Toca «Leer esta zona».</string>
+    <string name="calendar_events_read">%1$s: %2$d evento(s) leído(s).</string>
+    <string name="calendar_link_error">%1$s: no se pudo leer el enlace (%2$s).</string>
 </resources>
