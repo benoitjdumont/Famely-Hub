@@ -360,4 +360,6 @@ Ajoutez votre premier article.</string>
     <string name="zone_selected">Zone choisie. Touche « Lire cette zone ».</string>
     <string name="calendar_events_read">%1$s : %2$d événement(s) lu(s).</string>
     <string name="calendar_link_error">%1$s : impossible de lire le lien (%2$s).</string>
+    <string name="invalid_web_link">Ce n’est pas un lien Web valide.</string>
+    <string name="calendar_http_error">Erreur HTTP %1$d</string>
 </resources>
