@@ -951,7 +951,7 @@ class MainActivity : AppCompatActivity() {
         var dialogRef: AlertDialog? = null
         if (fetchingLink != null) {
             Thread {
-                val found = FlippOfferFetcher.fetch(fetchingLink)
+                val found = FlippOfferFetcher.fetch(fetchingLink, this@MainActivity)
                 runOnUiThread {
                     val shown = dialogRef?.isShowing == true
                     if (!shown) return@runOnUiThread
