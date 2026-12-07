@@ -362,4 +362,11 @@ Ajoutez votre premier article.</string>
     <string name="calendar_link_error">%1$s : impossible de lire le lien (%2$s).</string>
     <string name="invalid_web_link">Ce n’est pas un lien Web valide.</string>
     <string name="calendar_http_error">Erreur HTTP %1$d</string>
+    <string name="flipp_reason_invalid_url">Le lien n’est pas une adresse Web valide. Impossible de lire l’offre.</string>
+    <string name="flipp_reason_network">Le lien Flipp n’a pas pu être ouvert (erreur réseau). Saisis les informations.</string>
+    <string name="flipp_reason_no_redirect">Flipp a redirigé sans adresse. Saisis les informations.</string>
+    <string name="flipp_reason_app_redirect">Flipp renvoie vers son application ou le Play Store, pas vers une page Web de l’offre. Le nom, le prix et le magasin ne peuvent pas être lus. Saisis les informations.</string>
+    <string name="flipp_reason_http_error">Le lien Flipp n’est pas accessible (erreur %1$d). Saisis les informations.</string>
+    <string name="flipp_reason_no_details">La page du lien ne contient pas les détails de l’offre. Saisis les informations.</string>
+    <string name="flipp_reason_too_many_redirects">Trop de redirections Flipp. Saisis les informations.</string>
 </resources>
