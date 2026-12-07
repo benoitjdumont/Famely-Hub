@@ -268,7 +268,7 @@ class SyncActivity : AppCompatActivity() {
             addressLabel.text = if (addresses.isEmpty()) {
                 getString(R.string.address_not_found)
             } else {
-                getString(R.string.address_label,addresses.joinToString(" ou "),port)
+                getString(R.string.address_label,addresses.joinToString(getString(R.string.address_separator)),port)
             }
             status.text = getString(R.string.host_ready)
             Thread { serve(socket) }.start()
