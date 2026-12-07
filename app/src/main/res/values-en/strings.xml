@@ -362,4 +362,11 @@ Add your first item.</string>
     <string name="calendar_link_error">%1$s: could not read the link (%2$s).</string>
     <string name="invalid_web_link">This is not a valid web link.</string>
     <string name="calendar_http_error">HTTP error %1$d</string>
+    <string name="flipp_reason_invalid_url">The link is not a valid web address. The offer cannot be read.</string>
+    <string name="flipp_reason_network">The Flipp link could not be opened (network error). Enter the details manually.</string>
+    <string name="flipp_reason_no_redirect">Flipp redirected without an address. Enter the details manually.</string>
+    <string name="flipp_reason_app_redirect">Flipp redirects to its app or the Play Store, not to a web page for the offer. The name, price and store cannot be read. Enter the details manually.</string>
+    <string name="flipp_reason_http_error">The Flipp link is unavailable (error %1$d). Enter the details manually.</string>
+    <string name="flipp_reason_no_details">The linked page does not contain the offer details. Enter the details manually.</string>
+    <string name="flipp_reason_too_many_redirects">Too many Flipp redirects. Enter the details manually.</string>
 </resources>
