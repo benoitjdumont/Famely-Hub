@@ -20,7 +20,7 @@ import java.util.Locale
 class SleepActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val hourFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-    private val dateFormat = SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
+    private val dateFormat = SimpleDateFormat("EEEE d MMMM", Locale.getDefault())
     private lateinit var clock: TextView
     private lateinit var dateLabel: TextView
 
@@ -52,7 +52,7 @@ class SleepActivity : AppCompatActivity() {
             setTextColor(0xFF5E5E5E.toInt())
         }
         val hint = TextView(this).apply {
-            text = "Touche l'écran pour revenir"
+            text = getString(R.string.loc_touch_to_return)
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(0xFF3E3E3E.toInt())
