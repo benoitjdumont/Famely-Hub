@@ -372,4 +372,20 @@ Add your first item.</string>
     <string name="celebrate_chore">🎉 Well done, %1$s!
 ⭐ +1</string>
     <string name="address_separator"> or </string>
+    <string name="diag_extra">extra %1$s (%2$s) = %3$s</string>
+    <string name="diag_clip_items">clipData items=%1$d</string>
+    <string name="diag_clip_item">clip[%1$d] text=%2$s uri=%3$s</string>
+    <string name="diag_received">Text received (%1$d): %2$s</string>
+    <string name="diag_analysis">Analysis: name=\'%1$s\' price=\'%2$s\' store=\'%3$s\' quantity=\'%4$s\' link=\'%5$s\'</string>
+    <string name="flipp_trace_received">Link received: %1$s</string>
+    <string name="flipp_trace_network">Network error: %1$s %2$s</string>
+    <string name="flipp_trace_no_location">Redirect without a Location address.</string>
+    <string name="flipp_trace_non_web">Redirect to a non-web address (%1$s): %2$s, not followed.</string>
+    <string name="flipp_trace_location">  → Location: %1$s</string>
+    <string name="flipp_trace_status">Status %1$d: no data read.</string>
+    <string name="flipp_trace_final">Final page: %1$s (%2$s, %3$d characters)</string>
+    <string name="flipp_trace_jsonld">JSON-LD: %1$d; og:title: %2$s</string>
+    <string name="flipp_trace_title">Title: %1$s</string>
+    <string name="flipp_trace_visible">Visible text (beginning): %1$s</string>
+    <string name="flipp_trace_redirects">Too many redirects (more than %1$d).</string>
 </resources>
