@@ -40,12 +40,14 @@ class LanguageActivity : AppCompatActivity() {
         return root
     }
 
+    @Suppress("DEPRECATION")
+    private fun systemLanguageTag(): String =
+        if (Build.VERSION.SDK_INT >= 24) resources.configuration.locales[0].language
+        else resources.configuration.locale.language
+
     private fun languageOption(root: LinearLayout, title: String, languageTag: String) {
         val explicitTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-        val currentTag = if (explicitTag.isNotBlank()) explicitTag.substringBefore('-') else {
-            if (Build.VERSION.SDK_INT >= 24) resources.configuration.locales[0].language
-            else @Suppress("DEPRECATION") resources.configuration.locale.language
-        }
+        val currentTag = if (explicitTag.isNotBlank()) explicitTag.substringBefore('-') else systemLanguageTag()
         val selected = currentTag.equals(languageTag, ignoreCase = true)
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
