@@ -53,9 +53,9 @@ class RewardsActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(if (resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f) 12 else 24), dp(20), dp(if (resources.displayMetrics.widthPixels / resources.displayMetrics.density < 600f) 12 else 24), dp(20))
         }
-        root.addView(label("RÉCOMPENSES", 12, muted, true))
-        root.addView(label("Étoiles de la famille", 24, ink, true))
-        root.addView(label("Chaque tâche cochée donne une étoile. Objectif : $goal étoiles.", 13, muted))
+        root.addView(label(getString(R.string.loc_rewards_heading), 12, muted, true))
+        root.addView(label(getString(R.string.loc_rewards_title), 24, ink, true))
+        root.addView(label(getString(R.string.loc_reward_goal_intro,goal), 13, muted))
         root.addView(space(16))
 
         // Everyone who has a chore or a star, best first. A blank name is shown as "Famille".
@@ -64,7 +64,7 @@ class RewardsActivity : AppCompatActivity() {
             .sortedByDescending { database.getStars(it) }
 
         if (people.isEmpty()) {
-            root.addView(label("Pas encore d'étoiles. Coche une tâche dans Petites tâches pour commencer.", 14, muted))
+            root.addView(label(getString(R.string.loc_no_stars), 14, muted))
         }
         people.forEachIndexed { index, person ->
             root.addView(personCard(person, index))
@@ -82,7 +82,7 @@ class RewardsActivity : AppCompatActivity() {
         val stars = database.getStars(person)
         val tint = tints[index % tints.size]
         val accent = accents[index % accents.size]
-        val name = person.ifBlank { "Famille" }
+        val name = person.ifBlank { getString(R.string.loc_family) }
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -115,14 +115,14 @@ class RewardsActivity : AppCompatActivity() {
         card.addView(bar, LinearLayout.LayoutParams(-1, dp(14)))
         card.addView(space(8))
 
-        val status = if (stars >= goal) "Objectif atteint ! 🎉" else "$stars / $goal étoiles"
+        val status = if (stars >= goal) getString(R.string.loc_goal_reached) else getString(R.string.loc_stars_progress,stars,goal)
         card.addView(label(status, 13, ink))
 
         // Claiming spends the goal's worth of stars and starts the celebration.
         if (stars >= goal) {
             card.addView(space(12))
             card.addView(TextView(this).apply {
-                text = "🎉 Réclamer la récompense"
+                text = getString(R.string.loc_claim_reward)
                 textSize = 14f
                 gravity = Gravity.CENTER
                 setTextColor(white)
@@ -215,12 +215,12 @@ class RewardsActivity : AppCompatActivity() {
             scaleY = 0.3f
             alpha = 0f
         }
-        card.addView(label("🎉 Félicitations !", 26, ink, true))
+        card.addView(label(getString(R.string.loc_congratulations), 26, ink, true))
         card.addView(space(8))
-        card.addView(label("$name a atteint son objectif de $goal étoiles !", 16, ink))
+        card.addView(label(getString(R.string.loc_person_reached_goal,name,goal), 16, ink))
         card.addView(space(16))
         card.addView(TextView(this).apply {
-            text = "Super !"
+            text = getString(R.string.loc_great)
             textSize = 15f
             gravity = Gravity.CENTER
             setTextColor(white)
