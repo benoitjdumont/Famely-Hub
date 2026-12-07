@@ -22,14 +22,14 @@ class GroceryActivity:AppCompatActivity(){
  override fun onDestroy(){db.close();super.onDestroy()}
  private fun screen():View{
   val root=LinearLayout(this).apply{orientation=1;setPadding(dp(16),dp(18),dp(16),dp(18));setBackgroundColor(p.canvas)}
-  root.addView(label("FAMILY HUB",12,p.accent,true));root.addView(label("Épicerie",27,p.ink,true));root.addView(label("La liste d'achats, indépendante du calendrier.",13,p.muted));root.addView(space(12))
-  root.addView(button("+ Ajouter un article",p.accent,0xFFFFFFFF.toInt()).apply{setOnClickListener{addItem()}})
+  root.addView(label("FAMILY HUB",12,p.accent,true));root.addView(label(getString(R.string.loc_grocery_title),27,p.ink,true));root.addView(label(getString(R.string.loc_grocery_subtitle),13,p.muted));root.addView(space(12))
+  root.addView(button(getString(R.string.loc_add_item),p.accent,0xFFFFFFFF.toInt()).apply{setOnClickListener{addItem()}})
   root.addView(space(10));itemsView=LinearLayout(this).apply{orientation=1}
   root.addView(ScrollView(this).apply{addView(itemsView)},LinearLayout.LayoutParams(-1,0,1f));return root
  }
  private fun refresh(){
   itemsView.removeAllViews();val items=db.getGroceries()
-  if(items.isEmpty())itemsView.addView(label("Aucun article pour le moment.",14,p.muted))
+  if(items.isEmpty())itemsView.addView(label(getString(R.string.loc_no_grocery_items),14,p.muted))
   items.forEach{item->
    val card=LinearLayout(this).apply{orientation=1;setPadding(dp(10),dp(8),dp(10),dp(8));background=rounded(0xFFFFFFFF.toInt())}
    val row=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
@@ -37,14 +37,14 @@ class GroceryActivity:AppCompatActivity(){
    row.addView(label("⋮",22,p.muted).apply{setPadding(dp(10),dp(5),dp(10),dp(5));setOnClickListener{itemActions(item)}})
    card.addView(row);val detail=listOf(item.store,item.price).filter{it.isNotBlank()}.joinToString(" · ");if(detail.isNotBlank())card.addView(label(detail,12,p.muted))
    val capturePath=db.capturePathOfGrocery(item.id)
-   if(capturePath!=null)card.addView(label("Offre importée · voir la capture",11,p.accent).apply{setOnClickListener{showCapture(item.name,capturePath,item.sourceUrl)}})
-   else if(item.sourceUrl.isNotBlank())card.addView(label("Offre importée",11,p.accent))
+   if(capturePath!=null)card.addView(label(getString(R.string.loc_offer_imported_capture),11,p.accent).apply{setOnClickListener{showCapture(item.name,capturePath,item.sourceUrl)}})
+   else if(item.sourceUrl.isNotBlank())card.addView(label(getString(R.string.loc_offer_imported),11,p.accent))
    itemsView.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(8)})
   }
  }
  private fun itemActions(item:GroceryItem){
-  AlertDialog.Builder(this).setTitle(item.name).setItems(arrayOf("Planifier dans le calendrier","Supprimer")){_,which->
-   if(which==0)schedule(item) else AlertDialog.Builder(this).setMessage("Retirer ${item.name} ?").setNegativeButton("Annuler",null).setPositiveButton("Supprimer"){_,_->deleteItem(item);refresh()}.show()
+  AlertDialog.Builder(this).setTitle(item.name).setItems(arrayOf(getString(R.string.loc_schedule_calendar),getString(R.string.loc_delete))){_,which->
+   if(which==0)schedule(item) else AlertDialog.Builder(this).setMessage(getString(R.string.loc_remove_named_item,item.name)).setNegativeButton(getString(R.string.loc_cancel),null).setPositiveButton(getString(R.string.loc_delete)){_,_->deleteItem(item);refresh()}.show()
   }.show()
  }
  // Removes the article and, with it, its saved screenshot on this phone.
@@ -62,18 +62,18 @@ class GroceryActivity:AppCompatActivity(){
   val body=LinearLayout(this).apply{orientation=1;setPadding(dp(16),dp(8),dp(16),dp(8))}
   body.addView(image)
   body.addView(space(8))
-  body.addView(label("Capture enregistrée sur ce téléphone.",12,p.muted))
+  body.addView(label(getString(R.string.loc_capture_saved),12,p.muted))
   if(sourceUrl.isNotBlank())body.addView(label(sourceUrl,12,p.muted))
   ScrollView(this).also{it.addView(body)}.let{scroll->
-   AlertDialog.Builder(this).setTitle(name).setView(scroll).setPositiveButton("Fermer",null).show()
+   AlertDialog.Builder(this).setTitle(name).setView(scroll).setPositiveButton(getString(R.string.loc_close),null).show()
   }
  }
  private fun addItem(){
   val form=LinearLayout(this).apply{orientation=1;setPadding(dp(18),dp(8),dp(18),0)}
-  val name=field("Nom de l'article");val qty=field("Quantité (facultatif)");val store=field("Magasin (facultatif)");val price=field("Prix (facultatif)")
+  val name=field(getString(R.string.loc_item_name));val qty=field(getString(R.string.loc_quantity_optional));val store=field(getString(R.string.loc_store_optional));val price=field(getString(R.string.loc_price_optional))
   listOf(name,qty,store,price).forEach{form.addView(it)}
-  AlertDialog.Builder(this).setTitle("Ajouter à l'épicerie").setView(form).setNegativeButton("Annuler",null).setPositiveButton("Ajouter"){_,_->
-   val n=name.text.toString().trim();if(n.isBlank())Toast.makeText(this,"Entre un nom d'article.",Toast.LENGTH_SHORT).show() else{db.addGrocery(n,qty.text.toString().trim(),store.text.toString().trim(),price.text.toString().trim());refresh()}
+  AlertDialog.Builder(this).setTitle(getString(R.string.loc_add_to_groceries)).setView(form).setNegativeButton(getString(R.string.loc_cancel),null).setPositiveButton(getString(R.string.loc_add)){_,_->
+   val n=name.text.toString().trim();if(n.isBlank())Toast.makeText(this,getString(R.string.loc_enter_item_name),Toast.LENGTH_SHORT).show() else{db.addGrocery(n,qty.text.toString().trim(),store.text.toString().trim(),price.text.toString().trim());refresh()}
   }.show()
  }
  private fun schedule(item:GroceryItem){
@@ -82,8 +82,8 @@ class GroceryActivity:AppCompatActivity(){
    TimePickerDialog(this,{_,h,min->
     val date=String.format(java.util.Locale.US,"%04d-%02d-%02d",y,m+1,d);val time=String.format(java.util.Locale.US,"%02d:%02d",h,min)
     val detail=listOf(item.quantity,item.store).filter{it.isNotBlank()}.joinToString(" · ")
-    val id=db.addEvent(time,"Épicerie : ${item.name}",detail.ifBlank{"Article de la liste d'épicerie"},"",date)
-    Toast.makeText(this,if(id>0)"Ajouté au calendrier le $date à $time." else "Impossible d'ajouter l'événement.",Toast.LENGTH_LONG).show()
+    val id=db.addEvent(time,getString(R.string.loc_grocery_event_title,item.name),detail.ifBlank{getString(R.string.loc_grocery_event_detail)},"",date)
+    Toast.makeText(this,if(id>0)getString(R.string.loc_event_added_date_time,date,time) else getString(R.string.loc_event_add_failed),Toast.LENGTH_LONG).show()
    },now.get(Calendar.HOUR_OF_DAY),now.get(Calendar.MINUTE),true).show()
   },now.get(Calendar.YEAR),now.get(Calendar.MONTH),now.get(Calendar.DAY_OF_MONTH)).show()
  }
