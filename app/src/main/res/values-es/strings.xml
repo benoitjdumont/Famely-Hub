@@ -369,4 +369,6 @@ Añade tu primer artículo.</string>
     <string name="flipp_reason_http_error">El enlace de Flipp no está disponible (error %1$d). Introduce los datos manualmente.</string>
     <string name="flipp_reason_no_details">La página del enlace no contiene los detalles de la oferta. Introduce los datos manualmente.</string>
     <string name="flipp_reason_too_many_redirects">Demasiadas redirecciones de Flipp. Introduce los datos manualmente.</string>
+    <string name="celebrate_chore">🎉 ¡Bien hecho, %1$s!
+⭐ +1</string>
 </resources>
