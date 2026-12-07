@@ -1,11 +1,12 @@
 package studio.gyrorider.familyhub
 
+import android.content.Context
 import java.net.HttpURLConnection
 import java.net.URL
 
 // Details of an offer read from the page behind a Flipp link.
 // A field is blank unless the page states it; nothing is guessed.
-// reason explains, in French, why nothing could be read (empty when the link simply had no offer data).
+// reason explains why nothing could be read, in the app language (empty when the link simply had no offer data).
 // trace lists every step of the request, for diagnosis.
 data class FetchedOffer(
     val name: String = "",
@@ -44,31 +45,31 @@ object FlippOfferFetcher {
     }
 
     // Called on a background thread only: it opens network connections.
-    fun fetch(link: String): FetchedOffer = fetchWith(link, androidHttp)
+    fun fetch(link: String, context: Context? = null): FetchedOffer = fetchWith(link, androidHttp, context)
 
-    fun fetchWith(link: String, http: HttpGetter): FetchedOffer {
+    fun fetchWith(link: String, http: HttpGetter, context: Context? = null): FetchedOffer {
         val trace = mutableListOf<String>()
         trace += "Lien reçu : $link"
         if (!isWeb(link)) {
             return FetchedOffer(
                 finalUrl = link,
-                reason = "Le lien n'est pas une adresse web : impossible de lire l'offre.",
+                reason = context?.getString(R.string.flipp_reason_invalid_url) ?: "Le lien n'est pas une adresse web : impossible de lire l'offre.",
                 trace = trace
             )
         }
         return try {
-            resolve(link, http, trace)
+            resolve(link, http, trace, context)
         } catch (error: Exception) {
             trace += "Erreur réseau : ${error.javaClass.simpleName} ${error.message.orEmpty()}".trim()
             FetchedOffer(
                 finalUrl = link,
-                reason = "Le lien Flipp n'a pas pu être ouvert (erreur réseau). Saisis les informations.",
+                reason = context?.getString(R.string.flipp_reason_network) ?: "Le lien Flipp n'a pas pu être ouvert (erreur réseau). Saisis les informations.",
                 trace = trace
             )
         }
     }
 
-    private fun resolve(link: String, http: HttpGetter, trace: MutableList<String>): FetchedOffer {
+    private fun resolve(link: String, http: HttpGetter, trace: MutableList<String>, context: Context?): FetchedOffer {
         var current = link
         for (hop in 0..MAX_REDIRECTS) {
             val result = http.get(current)
@@ -79,7 +80,7 @@ object FlippOfferFetcher {
                     trace += "Redirection sans adresse Location."
                     return FetchedOffer(
                         finalUrl = current,
-                        reason = "Flipp a redirigé sans adresse. Saisis les informations.",
+                        reason = context?.getString(R.string.flipp_reason_no_redirect) ?: "Flipp a redirigé sans adresse. Saisis les informations.",
                         trace = trace
                     )
                 }
@@ -89,7 +90,7 @@ object FlippOfferFetcher {
                     trace += "Redirection vers une adresse non web (${schemeOf(location)}) : $location, non suivie."
                     return FetchedOffer(
                         finalUrl = current,
-                        reason = "Flipp renvoie vers son application ou le Play Store, pas vers une page web de l'offre. Impossible de lire le nom, le prix ni le magasin. Saisis les informations.",
+                        reason = context?.getString(R.string.flipp_reason_app_redirect) ?: "Flipp renvoie vers son application ou le Play Store, pas vers une page web de l'offre. Impossible de lire le nom, le prix ni le magasin. Saisis les informations.",
                         trace = trace
                     )
                 }
@@ -102,7 +103,7 @@ object FlippOfferFetcher {
                 trace += "Statut ${result.code} : aucune donnée lue."
                 return FetchedOffer(
                     finalUrl = current,
-                    reason = "Le lien Flipp n'est pas accessible (erreur ${result.code}). Saisis les informations.",
+                    reason = context?.getString(R.string.flipp_reason_http_error, result.code) ?: "Le lien Flipp n'est pas accessible (erreur ${result.code}). Saisis les informations.",
                     trace = trace
                 )
             }
@@ -114,7 +115,7 @@ object FlippOfferFetcher {
             val found = extract(result.body)
             val withSource = found.copy(finalUrl = current, trace = trace)
             return if (found.isEmpty) {
-                withSource.copy(reason = "La page du lien ne contient pas les détails de l'offre. Saisis les informations.")
+                withSource.copy(reason = context?.getString(R.string.flipp_reason_no_details) ?: "La page du lien ne contient pas les détails de l'offre. Saisis les informations.")
             } else {
                 withSource
             }
@@ -122,7 +123,7 @@ object FlippOfferFetcher {
         trace += "Trop de redirections (plus de $MAX_REDIRECTS)."
         return FetchedOffer(
             finalUrl = current,
-            reason = "Trop de redirections Flipp. Saisis les informations.",
+            reason = context?.getString(R.string.flipp_reason_too_many_redirects) ?: "Trop de redirections Flipp. Saisis les informations.",
             trace = trace
         )
     }
