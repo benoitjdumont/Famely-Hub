@@ -10,41 +10,22 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.FamilyHub">
+        <activity android:name=".LanguageActivity" android:exported="false" />
         <activity android:name=".GroceryActivity" android:exported="false" />
         <activity android:name=".PreferencesActivity" android:exported="false" />
         <activity android:name=".FlippHelpActivity" android:exported="false" />
         <activity android:name=".ZoneSelectActivity" android:exported="false" />
         <activity android:name=".AppearanceActivity" android:exported="false" />
-        <activity
-            android:name=".ListsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ChoresActivity"
-            android:exported="false" />
-        <activity
-            android:name=".SyncActivity"
-            android:exported="false" />
-        <activity
-            android:name=".RewardsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".MealsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".SleepActivity"
-            android:exported="false" />
-        <activity
-            android:name=".PhotosActivity"
-            android:exported="false" />
-        <activity
-            android:name=".SlideshowActivity"
-            android:exported="false" />
-        <activity
-            android:name=".MagicImportActivity"
-            android:exported="false" />
-        <activity
-            android:name=".SplashActivity"
-            android:exported="true">
+        <activity android:name=".ListsActivity" android:exported="false" />
+        <activity android:name=".ChoresActivity" android:exported="false" />
+        <activity android:name=".SyncActivity" android:exported="false" />
+        <activity android:name=".RewardsActivity" android:exported="false" />
+        <activity android:name=".MealsActivity" android:exported="false" />
+        <activity android:name=".SleepActivity" android:exported="false" />
+        <activity android:name=".PhotosActivity" android:exported="false" />
+        <activity android:name=".SlideshowActivity" android:exported="false" />
+        <activity android:name=".MagicImportActivity" android:exported="false" />
+        <activity android:name=".SplashActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
