@@ -27,7 +27,8 @@ class MealsActivity : AppCompatActivity() {
 
     private val slots get() = listOf("breakfast" to getString(R.string.loc_breakfast), "lunch" to getString(R.string.loc_lunch), "dinner" to getString(R.string.loc_dinner))
     private val keyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    private val appLocale get() = if (Build.VERSION.SDK_INT >= 24) resources.configuration.locales[0] else @Suppress("DEPRECATION") resources.configuration.locale
+    @Suppress("DEPRECATION")
+    private val appLocale get() = if (Build.VERSION.SDK_INT >= 24) resources.configuration.locales[0] else resources.configuration.locale
     private val dayFormat get() = SimpleDateFormat("EEEE d MMMM", appLocale)
     private val rangeFormat get() = SimpleDateFormat("d MMM", appLocale)
 
