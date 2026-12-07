@@ -70,7 +70,7 @@
     <string name="open_action_short">Open</string>
     <string name="grocery_quick_desc">List and shopping</string>
     <string name="chores_quick_title">Chores</string>
-    <string name="chores_quick_desc">Everyone's tasks</string>
+    <string name="chores_quick_desc">Everyone\'s tasks</string>
     <string name="meals_quick_desc">Plan the week</string>
     <string name="local_data_notice">Your data stays on this device.</string>
     <string name="week_title_hint">Week title</string>
