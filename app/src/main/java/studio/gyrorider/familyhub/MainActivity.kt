@@ -296,7 +296,7 @@ class MainActivity : AppCompatActivity() {
             isClickable = true
             setOnClickListener { shiftWeek(-1) }
         })
-        weekControls.addView(pill(getString(R.string.today_short), 0xFFFFFFFF.toInt(), ink).apply {
+        weekControls.addView(pill(getString(R.string.loc_today_short), 0xFFFFFFFF.toInt(), ink).apply {
             isFocusable = true
             isClickable = true
             setOnClickListener { weekOffset = 0; refreshWeek() }
