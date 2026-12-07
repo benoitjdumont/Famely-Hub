@@ -57,9 +57,9 @@ class MainActivity : AppCompatActivity() {
         )
         val found = OcrOfferParser.candidates(inside)
         when {
-            found.isEmpty() -> Toast.makeText(this, "Aucun prix lisible dans cette zone.", Toast.LENGTH_LONG).show()
+            found.isEmpty() -> Toast.makeText(this, getString(R.string.main_no_price_area), Toast.LENGTH_LONG).show()
             found.size == 1 -> apply(found.single().draft)
-            else -> Toast.makeText(this, "Plusieurs prix dans cette zone : trace un rectangle plus petit.", Toast.LENGTH_LONG).show()
+            else -> Toast.makeText(this, getString(R.string.main_multiple_prices), Toast.LENGTH_LONG).show()
         }
     }
     private val screensaver = Runnable {
@@ -393,7 +393,7 @@ class MainActivity : AppCompatActivity() {
     private val hourDp = 56
     private val axisDp = 44
     private val cardDp = 52
-    private val dayNames = listOf("LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM")
+    private val dayNames get() = listOf(getString(R.string.main_weekday_mon), getString(R.string.main_weekday_tue), getString(R.string.main_weekday_wed), getString(R.string.main_weekday_thu), getString(R.string.main_weekday_fri), getString(R.string.main_weekday_sat), getString(R.string.main_weekday_sun))
 
     private lateinit var weekTitle: TextView
     private lateinit var weekDescription: TextView
@@ -406,7 +406,7 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("family_week_details", MODE_PRIVATE)
         val key = weekPreferenceKey()
         weekTitle.text = prefs.getString("${key}_title", null)
-            ?.takeIf { it.isNotBlank() } ?: "Notre semaine"
+            ?.takeIf { it.isNotBlank() } ?: getString(R.string.our_week)
         val description = prefs.getString("${key}_description", "").orEmpty()
         weekDescription.text = description
         weekDescription.visibility = if (description.isBlank()) View.GONE else View.VISIBLE
@@ -443,12 +443,12 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.customize_week))
             .setView(form)
-            .setNegativeButton("Annuler", null)
+            .setNegativeButton(getString(R.string.loc_cancel), null)
             .setNeutralButton(getString(R.string.clear)) { _, _ ->
                 prefs.edit().remove("${key}_title").remove("${key}_description").apply()
                 refreshWeekIdentity()
             }
-            .setPositiveButton("Enregistrer") { _, _ ->
+            .setPositiveButton(getString(R.string.loc_save)) { _, _ ->
                 prefs.edit()
                     .putString("${key}_title", titleInput.text.toString().trim())
                     .putString("${key}_description", descriptionInput.text.toString().trim())
@@ -547,7 +547,7 @@ class MainActivity : AppCompatActivity() {
                         database.setChoreDone(chore.id, nowDone)
                         database.addStar(chore.person, if (nowDone) 1 else -1)
                         if (nowDone) {
-                            celebrateChore(this@MainActivity, chore.person.ifBlank { "toute la famille" })
+                            celebrateChore(this@MainActivity, chore.person.ifBlank { getString(R.string.loc_whole_family) })
                         }
                         refreshEvents()
                     }
@@ -585,9 +585,9 @@ class MainActivity : AppCompatActivity() {
         val forecast = Weather.forecast(this)[today]
         weatherIcon.text = forecast?.let { Weather.icon(it.code) } ?: "☀"
         weatherSummary.text = when {
-            city.isBlank() -> "Touchez pour choisir votre ville"
-            forecast != null -> "$city  ·  Aujourd'hui : ${forecast.max}° / ${forecast.min}°"
-            else -> "$city  ·  Météo en chargement"
+            city.isBlank() -> getString(R.string.main_city_choose)
+            forecast != null -> getString(R.string.main_weather_today,city,forecast.max,forecast.min)
+            else -> getString(R.string.main_weather_loading,city)
         }
     }
 
@@ -609,7 +609,7 @@ class MainActivity : AppCompatActivity() {
     private fun externalHint(): Boolean {
         Toast.makeText(
             this,
-            "Événement d'un calendrier lié : à modifier dans son application.",
+            getString(R.string.main_linked_event),
             Toast.LENGTH_LONG
         ).show()
         return true
@@ -632,9 +632,9 @@ class MainActivity : AppCompatActivity() {
     private fun refreshPeople() {
         if (!::personStrip.isInitialized) return
         personStrip.removeAllViews()
-        val byPerson = database.getChores().groupBy { it.person.ifBlank { "Famille" } }
+        val byPerson = database.getChores().groupBy { it.person.ifBlank { getString(R.string.loc_family) } }
         if (byPerson.isEmpty()) {
-            personStrip.addView(label("Aucune tâche pour le moment.", 12, muted))
+            personStrip.addView(label(getString(R.string.main_no_chores), 12, muted))
             return
         }
         byPerson.forEach { (name, items) ->
@@ -724,7 +724,7 @@ class MainActivity : AppCompatActivity() {
         // An event with no date is treated as today.
         fun keyOf(event: FamilyEvent) = if (event.date.isBlank()) today else event.date
         val thisWeek = events.filter { keyOf(it) in keys }
-        eventCount.text = "${thisWeek.size} cette semaine"
+        eventCount.text = getString(R.string.main_events_this_week,thisWeek.size)
         fillDayTasks(keys, today)
 
         val gridHeight = dp((dayEndHour - dayStartHour) * hourDp)
@@ -797,7 +797,7 @@ class MainActivity : AppCompatActivity() {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle(getString(R.string.delete_event_question))
                     .setMessage(event.title)
-                    .setNegativeButton("Annuler", null)
+                    .setNegativeButton(getString(R.string.loc_cancel), null)
                     .setPositiveButton("Supprimer") { _, _ ->
                         database.deleteEvent(event.id)
                         refreshEvents()
@@ -817,9 +817,9 @@ class MainActivity : AppCompatActivity() {
         groceryList.removeAllViews()
         val items = database.getGroceries()
         val remaining = items.count { !it.checked }
-        groceryCount.text = "$remaining restant(s)"
+        groceryCount.text = getString(R.string.main_grocery_remaining,remaining)
         if (items.isEmpty()) {
-            groceryList.addView(label("La liste est vide.\nAjoutez votre premier article.", 13, muted))
+            groceryList.addView(label(getString(R.string.main_grocery_empty), 13, muted))
             return
         }
         items.forEach { item ->
@@ -844,10 +844,10 @@ class MainActivity : AppCompatActivity() {
             row.addView(check, LinearLayout.LayoutParams(-1, -2))
             row.setOnLongClickListener {
                 AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Retirer cet article ?")
+                    .setTitle(getString(R.string.main_remove_item_question))
                     .setMessage(item.name)
-                    .setNegativeButton("Annuler", null)
-                    .setPositiveButton("Retirer") { _, _ ->
+                    .setNegativeButton(getString(R.string.loc_cancel), null)
+                    .setPositiveButton(getString(R.string.loc_remove)) { _, _ ->
                         database.deleteGrocery(item.id)
                         refreshGroceries()
                     }
@@ -889,23 +889,23 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(20), dp(8), dp(20), 0)
         }
         val name = EditText(this).apply {
-            hint = "Nom de l'article"
+            hint = getString(R.string.loc_item_name)
             setSingleLine(true)
             setText(prefillName)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
         val quantity = EditText(this).apply {
-            hint = "Quantité (facultatif)"
+            hint = getString(R.string.loc_quantity_optional)
             setSingleLine(true)
             setText(prefillQuantity)
         }
         val store = EditText(this).apply {
-            hint = "Magasin (facultatif)"
+            hint = getString(R.string.loc_store_optional)
             setSingleLine(true)
             setText(prefillStore)
         }
         val price = EditText(this).apply {
-            hint = "Prix (facultatif)"
+            hint = getString(R.string.loc_price_optional)
             setSingleLine(true)
             setText(prefillPrice)
         }
@@ -917,9 +917,9 @@ class MainActivity : AppCompatActivity() {
             when {
                 sourceUrl.isNotBlank() && FlippOfferFetcher.isFlippLink(sourceUrl) ->
                     getString(R.string.offer_details_searching)
-                sharedContent.isNotBlank() -> "Vérifiez les informations reçues avant de les ajouter."
+                sharedContent.isNotBlank() -> getString(R.string.main_check_imported_offer)
                 capture != null -> getString(R.string.reading_capture)
-                else -> "Aucun texte lisible n'a été transmis. Tu peux saisir le nom de l'article."
+                else -> getString(R.string.main_no_readable_text)
             },
             12, muted
         )
@@ -928,7 +928,7 @@ class MainActivity : AppCompatActivity() {
         // Debug builds only: the diagnostic text can be copied and sent for analysis.
         val isDebugBuild = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val diagnosticBox = TextView(this).apply {
-            text = "Diagnostic\n$diagnostic"
+            text = getString(R.string.main_diagnostic_header,diagnostic)
             textSize = 10f
             setTextColor(muted)
             typeface = Typeface.MONOSPACE
@@ -938,7 +938,7 @@ class MainActivity : AppCompatActivity() {
             visibility = if (isDebugBuild) View.VISIBLE else View.GONE
             setOnClickListener {
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("diagnostic Flipp", diagnosticBox.text))
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.main_diagnostic_clip), diagnosticBox.text))
                 Toast.makeText(this@MainActivity, getString(R.string.diagnostic_copied), Toast.LENGTH_SHORT).show()
             }
         }
@@ -976,7 +976,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     val trace = found.trace.joinToString("\n")
                     android.util.Log.d("FamilyHubFlipp", trace)
-                    diagnosticBox.text = "Diagnostic\n$diagnostic\n--- Lecture du lien ---\n$trace"
+                    diagnosticBox.text = getString(R.string.main_diagnostic_link_reading,diagnostic,trace)
                 }
             }.start()
         }
@@ -999,7 +999,7 @@ class MainActivity : AppCompatActivity() {
                     if (merged.price != current.price) price.setText(merged.price)
                     if (merged.store != current.store) store.setText(merged.store)
                     if (merged.quantity != current.quantity) quantity.setText(merged.quantity)
-                    status.text = "Lecture de la capture : vérifie les informations avant d'ajouter."
+                    status.text = getString(R.string.main_capture_read_check)
                 }
                 when {
                     found.isEmpty() -> {
@@ -1012,7 +1012,7 @@ class MainActivity : AppCompatActivity() {
                             listOf(candidate.draft.name, candidate.draft.price)
                                 .filter { it.isNotBlank() }
                                 .joinToString(" · ")
-                                .ifBlank { "Offre sans texte lisible" }
+                                .ifBlank { getString(R.string.main_offer_no_text) }
                         }.toTypedArray()
                         AlertDialog.Builder(this)
                             .setTitle(getString(R.string.multiple_offers))
@@ -1025,16 +1025,16 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 )
                             }
-                            .setNegativeButton("Annuler", null)
+                            .setNegativeButton(getString(R.string.loc_cancel), null)
                             .show()
                     }
                 }
             }
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle(if (sharedContent.isBlank() && capture == null) "Ajouter à l'épicerie" else "Import intelligent")
+            .setTitle(if (sharedContent.isBlank() && capture == null) getString(R.string.main_add_to_grocery) else getString(R.string.main_smart_import))
             .setView(form)
-            .setNegativeButton("Annuler", null)
+            .setNegativeButton(getString(R.string.loc_cancel), null)
             .setPositiveButton("Ajouter", null)
             .create()
         dialogRef = dialog
@@ -1042,7 +1042,7 @@ class MainActivity : AppCompatActivity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val itemName = name.text.toString().trim()
                 if (itemName.isBlank()) {
-                    Toast.makeText(this, "Entre le nom de l'article.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.loc_enter_item_name), Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 val storeName = store.text.toString().trim()
@@ -1057,9 +1057,9 @@ class MainActivity : AppCompatActivity() {
                     if (existing.checked) {
                         database.setGroceryChecked(existing.id, false)
                         refreshGroceries()
-                        Toast.makeText(this, "« ${existing.name} » était coché : remis dans la liste à acheter.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, getString(R.string.main_item_readded,existing.name), Toast.LENGTH_LONG).show()
                     } else {
-                        Toast.makeText(this, "« ${existing.name} » est déjà dans la liste d'épicerie.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, getString(R.string.main_item_already_in_list,existing.name), Toast.LENGTH_LONG).show()
                     }
                     dialog.dismiss()
                     return@setOnClickListener
@@ -1076,14 +1076,14 @@ class MainActivity : AppCompatActivity() {
                 } catch (error: Exception) {
                     Toast.makeText(
                         this,
-                        "Impossible d'enregistrer : ${error.localizedMessage ?: "erreur de base de données"}",
+                        getString(R.string.main_db_save_error,error.localizedMessage ?: getString(R.string.main_database_error)),
                         Toast.LENGTH_LONG
                     ).show()
                     return@setOnClickListener
                 }
 
                 if (savedId <= 0L) {
-                    Toast.makeText(this, "L'article n'a pas été enregistré. Réessaie.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.main_item_save_failed), Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
 
@@ -1102,12 +1102,12 @@ class MainActivity : AppCompatActivity() {
                 }.getOrDefault(false)
 
                 if (!confirmed) {
-                    Toast.makeText(this, "L'enregistrement n'a pas pu être confirmé. Réessaie.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.main_save_unconfirmed), Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
 
                 refreshGroceries()
-                Toast.makeText(this, "${itemName} ajouté à la liste d'épicerie.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.main_item_added,itemName), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
         }
@@ -1120,24 +1120,24 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(20), dp(8), dp(20), 0)
         }
         val time = EditText(this).apply {
-            hint = "Heure (ex. 17:30)"
+            hint = getString(R.string.main_event_time_hint)
             setSingleLine(true)
             inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
         }
         val title = EditText(this).apply {
-            hint = "Nom de l'événement"
+            hint = getString(R.string.main_event_name_hint)
             setSingleLine(true)
         }
         val detail = EditText(this).apply {
-            hint = "Lieu ou détails (facultatif)"
+            hint = getString(R.string.main_event_place_hint)
             setSingleLine(true)
         }
         val member = EditText(this).apply {
-            hint = "Personne (ex. Léa), couleur automatique"
+            hint = getString(R.string.main_event_person_hint)
             setSingleLine(true)
         }
         val endTime = EditText(this).apply {
-            hint = "Heure de fin (ex. 18:00), vide = 1 h"
+            hint = getString(R.string.main_event_end_hint)
             setSingleLine(true)
             inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
         }
@@ -1148,14 +1148,14 @@ class MainActivity : AppCompatActivity() {
         form.addView(member)
         // A date picker instead of typing, so the format can't be wrong.
         var chosenDate = ""
-        val dateButton = pill("Date : aujourd'hui (touchez pour changer)", 0xFFF0F0EE.toInt(), ink).apply {
+        val dateButton = pill(getString(R.string.main_event_date_today), 0xFFF0F0EE.toInt(), ink).apply {
             setOnClickListener {
                 val now = java.util.Calendar.getInstance()
                 android.app.DatePickerDialog(
                     this@MainActivity,
                     { _, year, month, day ->
                         chosenDate = String.format(java.util.Locale.US, "%04d-%02d-%02d", year, month + 1, day)
-                        text = "Date : $chosenDate"
+                        text = getString(R.string.main_event_date,chosenDate)
                     },
                     now.get(java.util.Calendar.YEAR),
                     now.get(java.util.Calendar.MONTH),
@@ -1167,7 +1167,7 @@ class MainActivity : AppCompatActivity() {
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.new_event))
             .setView(form)
-            .setNegativeButton("Annuler", null)
+            .setNegativeButton(getString(R.string.loc_cancel), null)
             .setPositiveButton("Enregistrer", null)
             .create()
         dialog.setOnShowListener {
@@ -1236,7 +1236,7 @@ class MainActivity : AppCompatActivity() {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle(getString(R.string.delete_event_question))
                     .setMessage(event.title)
-                    .setNegativeButton("Annuler", null)
+                    .setNegativeButton(getString(R.string.loc_cancel), null)
                     .setPositiveButton("Supprimer") { _, _ ->
                         database.deleteEvent(event.id)
                         refreshEvents()
